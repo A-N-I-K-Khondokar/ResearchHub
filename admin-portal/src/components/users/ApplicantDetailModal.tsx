@@ -17,19 +17,20 @@ import {
   Copy,
   Check,
   Send,
+  Eraser,
   type LucideIcon
 } from 'lucide-react';
 import { getAdminDirectory, type AcademicCorrection } from '../../services/admin.service';
 import { useAuth } from '../../context/AuthContext';
 import { exactTime, relativeTime } from '../../utils/time';
 import type { UserProfile } from '../../types/user.types';
-import type { ActionType } from './ApprovalActionDialog';
+import type { UserAction } from './ApprovalActionDialog';
 
 interface ApplicantDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   user: UserProfile | null;
-  onActionClick: (user: UserProfile, action: ActionType) => void;
+  onActionClick: (user: UserProfile, action: UserAction) => void;
   /** Admin correction of fields that researchers cannot edit after approval. */
   onCorrectAcademic?: (user: UserProfile, fields: AcademicCorrection) => Promise<void>;
 }
@@ -157,6 +158,14 @@ export const ApplicantDetailModal: React.FC<ApplicantDetailModalProps> = ({ isOp
 
   const footer = (
     <>
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        style={{ marginRight: 'auto', color: 'var(--status-rejected-text)' }}
+        onClick={() => onActionClick(user, 'reset')}
+      >
+        <Eraser size={14} aria-hidden="true" /> Reset account…
+      </button>
       {user.approvalStatus === 'pending' && (
         <>
           <Button variant="soft-danger" icon={<XCircle size={15} aria-hidden="true" />} onClick={() => onActionClick(user, 'reject')}>

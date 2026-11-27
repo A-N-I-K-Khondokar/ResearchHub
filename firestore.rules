@@ -859,7 +859,13 @@ service cloud.firestore {
           'team',
           'updatedAt'
         ]) &&
-        request.resource.data.updatedAt == request.time;
+        request.resource.data.updatedAt == request.time ||
+        // Account reset: an administrator may only REMOVE members from a team.
+        (isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['team', 'updatedAt']) &&
+          isValidList(request.resource.data.get('team', []), 20) &&
+          request.resource.data.get('team', []).size() < resource.data.get('team', []).size() &&
+          request.resource.data.updatedAt == request.time);
 
       // Delete: the author or an administrator.
       allow delete: if isAdmin() ||
@@ -981,6 +987,8 @@ service cloud.firestore {
 
     match /connections/{connectionId} {
       // Only the two participants can read (queries: users array-contains uid).
+      // Admins deliberately CANNOT read connections (privacy; see TEST-114).
+      // An account reset deletes them blind by their deterministic id.
       allow read: if isAuthenticated() && request.auth.uid in resource.data.users;
 
       // Approved researcher sends a request to another approved researcher.
@@ -999,9 +1007,10 @@ service cloud.firestore {
 
       // Participants may cancel a pending request or remove a connection.
       // A rejected request can only be cleared by its recipient (prevents re-request spam).
-      allow delete: if isAuthenticated() &&
+      // Administrators may delete any connection (account reset).
+      allow delete: if isAdmin() || (isAuthenticated() &&
         request.auth.uid in resource.data.users &&
-        (resource.data.status != 'rejected' || resource.data.recipientUid == request.auth.uid);
+        (resource.data.status != 'rejected' || resource.data.recipientUid == request.auth.uid));
     }
 
     // ===============================================================
@@ -1107,7 +1116,7 @@ service cloud.firestore {
     }
 
     match /notifications/{notificationId} {
-      allow read: if isAuthenticated() && resource.data.recipientUid == request.auth.uid;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.recipientUid == request.auth.uid);
 
       allow create: if isApprovedUser() && isValidNotificationCreate(request.resource.data);
 
@@ -1117,7 +1126,8 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
         request.resource.data.read == true;
 
-      allow delete: if isAuthenticated() && resource.data.recipientUid == request.auth.uid;
+      // Recipient clears their own; administrators may delete any (account reset).
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.recipientUid == request.auth.uid);
     }
 
     // ===============================================================
@@ -1171,9 +1181,10 @@ service cloud.firestore {
       );
       // Applicant withdraws while pending, or clears a "removed" application
       // (e.g. to apply to the same post again).
-      allow delete: if isAuthenticated() &&
+      // Administrators may delete any application (account reset).
+      allow delete: if isAdmin() || (isAuthenticated() &&
         resource.data.applicantUid == request.auth.uid &&
-        resource.data.status in ['pending', 'removed'];
+        resource.data.status in ['pending', 'removed']);
     }
 
     // ===============================================================
@@ -1199,7 +1210,7 @@ service cloud.firestore {
         (request.resource.data.preferredContact == null ||
           isValidString(request.resource.data.preferredContact, 1, 200)) &&
         request.resource.data.updatedAt == request.time;
-      allow delete: if isOwner(uid);
+      allow delete: if isOwner(uid) || isAdmin();
     }
 
     // ===============================================================
@@ -1224,12 +1235,12 @@ service cloud.firestore {
     }
 
     match /users/{userId}/saved_items/{workId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) &&
         isApprovedUser() &&
         isValidSavedItemCreate(workId, request.resource.data);
       allow update: if false;
-      allow delete: if isOwner(userId);
+      allow delete: if isOwner(userId) || isAdmin();
     }
 
     // ===============================================================

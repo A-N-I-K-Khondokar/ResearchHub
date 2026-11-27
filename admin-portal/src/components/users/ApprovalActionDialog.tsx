@@ -6,6 +6,8 @@ import { AlertTriangle } from 'lucide-react';
 import type { UserProfile } from '../../types/user.types';
 
 export type ActionType = 'approve' | 'reject' | 'suspend' | 'reinstate';
+/** Actions the lists / details can request (reset opens its own dialog). */
+export type UserAction = ActionType | 'reset';
 
 interface ApprovalActionDialogProps {
   isOpen: boolean;

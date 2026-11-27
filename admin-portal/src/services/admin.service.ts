@@ -267,3 +267,99 @@ export async function getAdminDirectory(): Promise<Map<string, string>> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Account reset: remove everything so the person goes through the whole
+// process again (profile form → approval → welcome). Their Firebase sign-in
+// is kept (deleting Auth users needs the Admin SDK, i.e. Cloud Functions).
+// ---------------------------------------------------------------------------
+
+export interface ResetSummary {
+  posts: number;
+  applications: number;
+  teamsLeft: number;
+  notifications: number;
+  connectionsChecked: number;
+  savedItems: number;
+}
+
+type Ref = ReturnType<typeof doc>;
+
+async function deleteInBatches(refs: Ref[]): Promise<void> {
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + 400).forEach((r) => batch.delete(r));
+    await batch.commit();
+  }
+}
+
+const docsWhere = async (coll: string, field: string, value: string) =>
+  (await getDocs(query(collection(db, coll), where(field, '==', value)))).docs;
+
+/**
+ * Resets an account (admin only; see firestore.rules TEST-186…190).
+ * `onStep` reports progress for the UI.
+ */
+export async function resetAccount(target: UserProfile, onStep?: (label: string) => void): Promise<ResetSummary> {
+  const uid = target.uid;
+  const step = (l: string) => onStep?.(l);
+
+  // 1. Their posts, plus every application to those posts
+  step('Removing their posts…');
+  const posts = await docsWhere('research_works', 'authorUid', uid);
+  const postApps = (await Promise.all(posts.map((p) => docsWhere('collab_requests', 'workId', p.id)))).flat();
+  await deleteInBatches([...postApps.map((d) => d.ref), ...posts.map((d) => d.ref)]);
+
+  // 2. Their applications to other posts; leave any team they joined
+  step('Removing applications and team memberships…');
+  const myApps = await docsWhere('collab_requests', 'applicantUid', uid);
+  const ownPostIds = new Set(posts.map((p) => p.id));
+  let teamsLeft = 0;
+  for (const workId of new Set(myApps.map((a) => String(a.data().workId)))) {
+    if (ownPostIds.has(workId)) continue;
+    const w = await getDoc(doc(db, 'research_works', workId));
+    const team = (w.exists() ? (w.data().team as { uid: string }[] | undefined) : undefined) ?? [];
+    if (team.some((m) => m.uid === uid)) {
+      await updateDoc(w.ref, { team: team.filter((m) => m.uid !== uid), updatedAt: serverTimestamp() });
+      teamsLeft += 1;
+    }
+  }
+  const leftoverAuthorApps = await docsWhere('collab_requests', 'authorUid', uid);
+  await deleteInBatches([...myApps, ...leftoverAuthorApps].map((d) => d.ref));
+
+  // 3. Notifications they received or caused
+  step('Removing notifications…');
+  const notes = [...(await docsWhere('notifications', 'recipientUid', uid)), ...(await docsWhere('notifications', 'actorUid', uid))];
+  const noteRefs = new Map(notes.map((d) => [d.id, d.ref] as const));
+  await deleteInBatches([...noteRefs.values()]);
+
+  // 4. Connections: admins cannot READ them (privacy), so delete every possible
+  //    pair id blind (deterministic `sorted uidA_uidB`); missing ones are no-ops.
+  step('Removing connections…');
+  const [usersSnap, mirrorsSnap] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'public_profiles'))]);
+  const others = new Set([...usersSnap.docs, ...mirrorsSnap.docs].map((d) => d.id).filter((id) => id !== uid));
+  const pairIds = [...others].map((o) => [uid, o].sort().join('_'));
+  await deleteInBatches(pairIds.map((id) => doc(db, 'connections', id)));
+
+  // 5. Saved items and contact card
+  step('Removing saved items and contact card…');
+  const saved = (await getDocs(collection(db, 'users', uid, 'saved_items'))).docs;
+  await deleteInBatches([...saved.map((d) => d.ref), doc(db, 'contact_cards', uid)]);
+
+  // 6. Finally the profile, directory entry and outbox record (re-application gate)
+  step('Removing the profile…');
+  const last = writeBatch(db);
+  last.delete(doc(db, 'users', uid));
+  last.delete(doc(db, 'public_profiles', uid));
+  last.delete(doc(db, 'admin_email_outbox', uid));
+  await last.commit();
+
+  return {
+    posts: posts.length,
+    applications: new Set([...postApps, ...myApps, ...leftoverAuthorApps].map((d) => d.id)).size,
+    teamsLeft,
+    notifications: noteRefs.size,
+    connectionsChecked: pairIds.length,
+    savedItems: saved.length
+  };
+}
+

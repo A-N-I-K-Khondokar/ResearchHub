@@ -8,7 +8,8 @@ import { PendingPage } from './pages/PendingPage';
 import { UsersPage } from './pages/UsersPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { ApplicantDetailModal } from './components/users/ApplicantDetailModal';
-import { ApprovalActionDialog, type ActionType } from './components/users/ApprovalActionDialog';
+import { ApprovalActionDialog, type ActionType, type UserAction } from './components/users/ApprovalActionDialog';
+import { ResetAccountDialog } from './components/users/ResetAccountDialog';
 import { useHashRoute } from './hooks/useHashRoute';
 import {
   getUserById,
@@ -28,6 +29,7 @@ const AdminPortalContent: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [actionTargetUser, setActionTargetUser] = useState<UserProfile | null>(null);
   const [actionType, setActionType] = useState<ActionType>('approve');
+  const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
   const { pendingCount } = useNotifications();
   // Bumped after every admin action so lists and counts reload
   const [dataVersion, setDataVersion] = useState(0);
@@ -41,7 +43,11 @@ const AdminPortalContent: React.FC = () => {
     }
   };
 
-  const handleOpenActionDialog = (target: UserProfile, type: ActionType) => {
+  const handleOpenActionDialog = (target: UserProfile, type: UserAction) => {
+    if (type === 'reset') {
+      setResetTarget(target);
+      return;
+    }
     setActionTargetUser(target);
     setActionType(type);
   };
@@ -153,6 +159,15 @@ const AdminPortalContent: React.FC = () => {
         user={selectedUser}
         onActionClick={handleOpenActionDialog}
         onCorrectAcademic={handleCorrectAcademic}
+      />
+
+      <ResetAccountDialog
+        user={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onDone={() => {
+          setSelectedUser(null);
+          setDataVersion((v) => v + 1);
+        }}
       />
 
       <ApprovalActionDialog

@@ -2078,7 +2078,7 @@ describe('Firestore Security Rules Suite — CSE Research Hub', () => {
   });
 
   // -------------------------------------------------------------------------
-  // 15. Tier 1 collaboration workflow (TEST-157 to TEST-185)
+  // 15. Tier 1 collaboration workflow + account reset (TEST-157 to TEST-190)
   // -------------------------------------------------------------------------
   describe('15. Collaboration Requests, Teams and Contact Cards', () => {
     const LENA_UID = 'user_lena_approved';
@@ -2092,6 +2092,7 @@ describe('Firestore Security Rules Suite — CSE Research Hub', () => {
 
     const CHARLIE = { uid: CHARLIE_UID, displayName: 'Charlie Approved', photoURL: null, designation: 'Graduate Researcher' };
     const LENA = { uid: LENA_UID, displayName: 'Lena Approved', photoURL: null, designation: 'Undergraduate Researcher' };
+    const MAXP = { uid: MAX_UID, displayName: 'Max Approved', photoURL: null, designation: 'Research Assistant' };
     const CHARLIE_AUTHOR = { ...CHARLIE, department: 'Computer Science and Engineering' };
     const COLLAB = {
       title: 'Bangla OCR dataset', description: 'Looking for teammates to build a Bangla handwriting OCR dataset.',
@@ -2308,6 +2309,106 @@ describe('Firestore Security Rules Suite — CSE Research Hub', () => {
       await lenaOnTeam();
       await assertFails(deleteDoc(doc(lenaDb(), 'collab_requests', reqId)));
       await assertFails(deleteDoc(doc(maxDb(), 'collab_requests', reqId)));
+    });
+
+    // ---- Account reset from the admin portal (TEST-186 to TEST-190) ----------
+    const adminDbR = () => ctx(ADMIN_UID, ADMIN_EMAIL);
+
+    it('TEST-186: Admin deletes a member\'s applications, notifications, contact card, and (blind, unreadable) connection → ALLOW', async () => {
+      await lenaOnTeam();
+      await assertSucceeds(setDoc(doc(lenaDb(), 'contact_cards', LENA_UID),
+        buildContactCard(LENA_UID, LENA_EMAIL, 'Telegram @lena', serverTimestamp())));
+      const db = adminDbR();
+      const reqs = await assertSucceeds(getDocs(query(collection(db, 'collab_requests'), where('applicantUid', '==', LENA_UID))));
+      const notesTo = await assertSucceeds(getDocs(query(collection(db, 'notifications'), where('recipientUid', '==', LENA_UID))));
+      const notesBy = await assertSucceeds(getDocs(query(collection(db, 'notifications'), where('actorUid', '==', LENA_UID))));
+      assert.ok(reqs.size === 1 && notesTo.size >= 1 && notesBy.size >= 1);
+      for (const d of [...reqs.docs, ...notesTo.docs, ...notesBy.docs]) {
+        await assertSucceeds(deleteDoc(d.ref));
+      }
+      // Connections stay private (admins can't read them, TEST-114) — deleted blind by id.
+      const connId = buildCollabConnection(CHARLIE, LENA, reqId, null).id;
+      await assertFails(getDoc(doc(db, 'connections', connId)));
+      await assertSucceeds(deleteDoc(doc(db, 'connections', connId)));
+      await assertSucceeds(deleteDoc(doc(db, 'connections', `${LENA_UID}_zz_not_a_user`))); // missing pair: no-op
+      const gone = await getDoc(doc(lenaDb(), 'connections', connId)).catch(() => null);
+      assert.ok(!gone || !gone.exists());
+      await assertSucceeds(deleteDoc(doc(db, 'contact_cards', LENA_UID)));
+    });
+
+    it('TEST-187: Admin removes a member from a team → ALLOW; adding members or editing other fields that way → DENY', async () => {
+      await lenaOnTeam();
+      const db = adminDbR();
+      await assertFails(updateDoc(doc(db, 'research_works', 'collab_open'), {
+        team: arrayUnion(buildTeamMember(MAXP, '#MLEngineer')), updatedAt: serverTimestamp(),
+      }));
+      await assertFails(updateDoc(doc(db, 'research_works', 'collab_open'), {
+        team: arrayRemove(buildTeamMember(LENA, '#DataAnnotation')), title: 'Hijacked', updatedAt: serverTimestamp(),
+      }));
+      await assertSucceeds(updateDoc(doc(db, 'research_works', 'collab_open'), {
+        team: arrayRemove(buildTeamMember(LENA, '#DataAnnotation')), updatedAt: serverTimestamp(),
+      }));
+      const work = await getDoc(doc(charlieDb(), 'research_works', 'collab_open'));
+      assert.equal(work.data().team.length, 0);
+    });
+
+    it('TEST-188: Admin lists and deletes a user\'s saved items → ALLOW; another researcher cannot → DENY', async () => {
+      await testEnv.withSecurityRulesDisabled(async (c) => {
+        await setDoc(doc(c.firestore(), 'users', LENA_UID, 'saved_items', 'collab_open'), { workId: 'collab_open' });
+      });
+      await assertFails(getDocs(collection(maxDb(), 'users', LENA_UID, 'saved_items')));
+      await assertFails(deleteDoc(doc(maxDb(), 'users', LENA_UID, 'saved_items', 'collab_open')));
+      const items = await assertSucceeds(getDocs(collection(adminDbR(), 'users', LENA_UID, 'saved_items')));
+      assert.equal(items.size, 1);
+      await assertSucceeds(deleteDoc(items.docs[0].ref));
+    });
+
+    it('TEST-189: A researcher cannot delete someone else\'s application, connection, notification or contact card → DENY', async () => {
+      await lenaOnTeam();
+      await assertSucceeds(setDoc(doc(lenaDb(), 'contact_cards', LENA_UID),
+        buildContactCard(LENA_UID, LENA_EMAIL, 'Telegram @lena', serverTimestamp())));
+      const db = maxDb();
+      await assertFails(deleteDoc(doc(db, 'collab_requests', reqId)));
+      await assertFails(deleteDoc(doc(db, 'connections', buildCollabConnection(CHARLIE, LENA, reqId, null).id)));
+      await assertFails(deleteDoc(doc(db, 'contact_cards', LENA_UID)));
+      await assertFails(getDocs(query(collection(db, 'notifications'), where('recipientUid', '==', LENA_UID))));
+      // The author also cannot strip a team via the admin path.
+      await assertFails(updateDoc(doc(maxDb(), 'research_works', 'collab_open'), {
+        team: arrayRemove(buildTeamMember(LENA, '#DataAnnotation')), updatedAt: serverTimestamp(),
+      }));
+    });
+
+    it('TEST-190: Admin deletes the profile, directory entry and outbox record so the person can apply again → ALLOW', async () => {
+      // A pending applicant (users + outbox created atomically).
+      const { profile, outbox } = buildPendingProfileDocuments(
+        { uid: MAX_UID, email: MAX_EMAIL, displayName: 'Max Approved', photoURL: null },
+        { displayName: 'Max Approved', department: 'Computer Science and Engineering', designation: 'Research Assistant', researchInterests: [] },
+        serverTimestamp(),
+      );
+      await testEnv.withSecurityRulesDisabled(async (c) => {
+        await deleteDoc(doc(c.firestore(), 'users', MAX_UID));
+      });
+      const mdb = maxDb();
+      const b = writeBatch(mdb);
+      b.set(doc(mdb, 'users', MAX_UID), profile);
+      b.set(doc(mdb, 'admin_email_outbox', MAX_UID), outbox);
+      await assertSucceeds(b.commit());
+      // Re-applying while the old records exist is blocked...
+      const again = writeBatch(mdb);
+      again.set(doc(mdb, 'users', MAX_UID), profile);
+      again.set(doc(mdb, 'admin_email_outbox', MAX_UID), outbox);
+      await assertFails(again.commit());
+      // ...until an admin resets the account.
+      const adb = adminDbR();
+      const r = writeBatch(adb);
+      r.delete(doc(adb, 'users', MAX_UID));
+      r.delete(doc(adb, 'admin_email_outbox', MAX_UID));
+      r.delete(doc(adb, 'public_profiles', MAX_UID));
+      await assertSucceeds(r.commit());
+      const fresh = writeBatch(mdb);
+      fresh.set(doc(mdb, 'users', MAX_UID), profile);
+      fresh.set(doc(mdb, 'admin_email_outbox', MAX_UID), outbox);
+      await assertSucceeds(fresh.commit());
     });
 
     // Mirrors research.service updateResearchWork() / updateResearchStage().

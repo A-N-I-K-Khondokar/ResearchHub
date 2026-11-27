@@ -7,19 +7,23 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const keyFor = (uid: string) => `cse_onboarding_done_v1:${uid}`;
+/**
+ * Keyed by account AND approval time, so an account that is reset by an admin
+ * and approved again sees the welcome again on the same device.
+ */
+const keyFor = (uid: string, approvedAtMs: number | null) => `cse_onboarding_done_v2:${uid}:${approvedAtMs ?? 'na'}`;
 
-export async function isOnboardingDone(uid: string): Promise<boolean> {
+export async function isOnboardingDone(uid: string, approvedAtMs: number | null): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(keyFor(uid))) === '1';
+    return (await AsyncStorage.getItem(keyFor(uid, approvedAtMs))) === '1';
   } catch {
     return true; // never block the app on a storage error
   }
 }
 
-export async function markOnboardingDone(uid: string): Promise<void> {
+export async function markOnboardingDone(uid: string, approvedAtMs: number | null): Promise<void> {
   try {
-    await AsyncStorage.setItem(keyFor(uid), '1');
+    await AsyncStorage.setItem(keyFor(uid, approvedAtMs), '1');
   } catch {
     /* ignore */
   }

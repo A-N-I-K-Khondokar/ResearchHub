@@ -181,4 +181,11 @@ async function deleteAuthUser(localId) {
   }
 }
 
-module.exports = { PROJECT_ID, commit, listDocs, upsertAuthUser, deleteAuthUser, encodeFields, decodeFields };
+/** Returns { localId, emailVerified } for an email, or null. */
+async function lookupAuthUserByEmail(email) {
+  const res = await api('POST', `${IDENTITY}/accounts:lookup`, { email: [email] });
+  const u = (res.users || [])[0];
+  return u ? { localId: u.localId, emailVerified: Boolean(u.emailVerified) } : null;
+}
+
+module.exports = { PROJECT_ID, commit, listDocs, upsertAuthUser, deleteAuthUser, lookupAuthUserByEmail, encodeFields, decodeFields };

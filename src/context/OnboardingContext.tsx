@@ -41,16 +41,16 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return;
     }
     setStatus('loading');
-    isOnboardingDone(uid).then((done) => active && setStatus(done ? 'done' : 'needed'));
+    isOnboardingDone(uid, approvedAtMs).then((done) => active && setStatus(done ? 'done' : 'needed'));
     return () => {
       active = false;
     };
   }, [uid, approved, approvedAtMs]);
 
   const complete = useCallback(async () => {
-    if (uid) await markOnboardingDone(uid);
+    if (uid) await markOnboardingDone(uid, approvedAtMs);
     setStatus('done');
-  }, [uid]);
+  }, [uid, approvedAtMs]);
 
   const value = useMemo(() => ({ status, complete }), [status, complete]);
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;

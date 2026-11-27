@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, CheckCircle, XCircle, ShieldAlert, RotateCcw, Users, SearchX } from 'lucide-react';
+import { Search, CheckCircle, XCircle, ShieldAlert, RotateCcw, Users, SearchX, Eraser } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { Avatar } from '../common/Avatar';
 import { RelativeTime } from '../common/RelativeTime';
@@ -7,7 +7,7 @@ import { RowMenu, type RowMenuItem } from '../common/RowMenu';
 import { EmptyState } from '../common/EmptyState';
 import { SkeletonRows } from '../common/SkeletonRows';
 import type { UserProfile, ApprovalStatus } from '../../types/user.types';
-import type { ActionType } from './ApprovalActionDialog';
+import type { UserAction } from './ApprovalActionDialog';
 
 type Filter = ApprovalStatus | 'all';
 
@@ -19,7 +19,7 @@ interface UserTableProps {
   /** Server counts per status (tab badges). */
   counts?: Partial<Record<Filter, number>>;
   onInspect: (user: UserProfile) => void;
-  onActionClick: (user: UserProfile, action: ActionType) => void;
+  onActionClick: (user: UserProfile, action: UserAction) => void;
 }
 
 const TABS: { id: Filter; label: string }[] = [
@@ -30,7 +30,11 @@ const TABS: { id: Filter; label: string }[] = [
   { id: 'suspended', label: 'Suspended' }
 ];
 
-const actionsFor = (u: UserProfile, act: (a: ActionType) => void): RowMenuItem[] => {
+const RESET: (act: (a: UserAction) => void) => RowMenuItem = (act) => ({ label: 'Reset account…', icon: Eraser, danger: true, onSelect: () => act('reset') });
+
+const actionsFor = (u: UserProfile, act: (a: UserAction) => void): RowMenuItem[] => [...statusActions(u, act), RESET(act)];
+
+const statusActions = (u: UserProfile, act: (a: UserAction) => void): RowMenuItem[] => {
   switch (u.approvalStatus) {
     case 'pending':
       return [

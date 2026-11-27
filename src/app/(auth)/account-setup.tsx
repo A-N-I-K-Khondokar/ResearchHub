@@ -33,6 +33,10 @@ import {
   User as UserIcon,
   ChevronDown,
   ChevronUp,
+  XCircle,
+  ShieldAlert,
+  Pencil,
+  IdCard,
 } from 'lucide-react-native';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenContainer, Button, Avatar, OnboardingProgress } from '@/components';
@@ -677,110 +681,71 @@ export default function AccountSetupScreen() {
   // =========================================================================
 
   if (accessState === 'rejected' && !isResubmitting) {
+    const reviewed = userProfile?.updatedAt ? formatTimestamp(userProfile.updatedAt) : '';
     return (
       <ScreenContainer scrollable background={<AuthBackground animated={false} />}>
-        <View style={styles.centerContainer}>
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                width: '100%',
-                maxWidth: 480,
-              },
-            ]}
-          >
-            <View style={[styles.accentBar, { backgroundColor: colors.error }]} />
+        <View style={styles.pendingWrap}>
+          <View style={[styles.pendingIcon, { backgroundColor: colors.errorLight }]}>
+            <XCircle size={26} color={colors.error} />
+          </View>
+          <Text style={[styles.pendingTitle, { color: colors.textPrimary }]} accessibilityRole="header">
+            Application not approved
+          </Text>
+          <Text style={[styles.pendingText, { color: colors.textSecondary }]}>
+            A CSE admin reviewed your application{reviewed ? ` on ${reviewed}` : ''}. You can fix your details and apply again.
+          </Text>
 
-            <View
-              style={[
-                styles.iconCircle,
-                {
-                  backgroundColor: colors.errorLight,
-                  borderColor: colors.error,
-                },
-              ]}
-            >
-              <CircleAlert size={40} color={colors.error} strokeWidth={ICON_STROKE.light} />
-            </View>
-
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Application Not Approved
+          {/* Reason */}
+          <View style={[styles.pendingCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.statusOverline, { color: colors.textSecondary }]}>
+              Reason from the reviewer
             </Text>
-
-            <View
-              style={[
-                styles.statusBadge,
-                {
-                  backgroundColor: colors.errorLight,
-                  borderColor: colors.error,
-                },
-              ]}
-            >
-              <CircleAlert size={13} color={colors.error} />
-              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.statusBadgeText, { color: colors.error }]}>
-                Status: Application Rejected
-              </Text>
-            </View>
-
-            <Text style={[styles.body, { color: colors.textSecondary, marginBottom: spacing.md }]}>
-              Your account application for the CSE Research Hub was reviewed and
-              could not be approved at this time.
-            </Text>
-
             {userProfile?.rejectionReason ? (
-              <View
-                style={[
-                  styles.rejectionReasonBox,
-                  {
-                    backgroundColor: colors.errorLight,
-                    borderColor: colors.error,
-                  },
-                ]}
-              >
-                <Text style={[styles.rejectionReasonTitle, { color: colors.error }]}>
-                  Reviewer Notes:
-                </Text>
-                <Text style={[styles.rejectionReasonText, { color: colors.textPrimary }]}>
-                  {userProfile.rejectionReason}
-                </Text>
-              </View>
-            ) : null}
+              <Text style={[styles.reasonQuote, { color: colors.textPrimary, borderLeftColor: colors.error }]}>
+                {userProfile.rejectionReason}
+              </Text>
+            ) : (
+              <Text style={[styles.pSub, { color: colors.textMuted, marginTop: 6 }]}>No reason was given.</Text>
+            )}
+          </View>
 
-            <View
-              style={[
-                styles.noticeBox,
-                {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.borderSubtle,
-                  marginBottom: spacing.xl,
-                },
-              ]}
-            >
-              <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
-                You can correct your details and resubmit your application for review.
-                If you believe this decision was made in error, you may also contact the
-                CSE Department Administrator with proof of enrollment or faculty appointment.
+          {/* What you can do */}
+          <View style={[styles.pendingCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, gap: spacing.md }]}>
+            <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.statusOverline, { color: colors.textSecondary }]}>
+              What you can do
+            </Text>
+            <View style={styles.nextRow}>
+              <Pencil size={18} color={colors.primary} />
+              <Text style={[styles.nextText, { color: colors.textPrimary }]}>Correct your details and resubmit for review.</Text>
+            </View>
+            <View style={styles.nextRow}>
+              <Mail size={18} color={colors.primary} />
+              <Text style={[styles.nextText, { color: colors.textPrimary }]}>
+                Think it’s a mistake? Contact the CSE office with proof of enrolment or appointment.
               </Text>
             </View>
+          </View>
 
-            <Button
-              label="Edit & Resubmit Application"
-              onPress={startResubmission}
-              variant="primary"
-              icon={<RefreshCw size={16} color={colors.textInverse} />}
-              fullWidth
-              style={{ marginBottom: spacing.md }}
-            />
-
-            <Button
-              label="Sign Out"
-              onPress={handleSignOut}
-              variant="secondary"
-              icon={<LogOut size={16} color={colors.textPrimary} />}
-              fullWidth
-            />
+          <Button
+            label="Edit & resubmit"
+            onPress={startResubmission}
+            variant="primary"
+            icon={<Pencil size={16} color={colors.textInverse} />}
+            fullWidth
+            style={{ marginTop: spacing.sm }}
+          />
+          <View style={styles.linkRow}>
+            <TouchableOpacity onPress={handleRefresh} disabled={isRefreshing} hitSlop={8} style={styles.pSignOut} accessibilityRole="button">
+              <RefreshCw size={14} color={colors.textSecondary} />
+              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.topLink, { color: colors.textSecondary }]}>
+                {isRefreshing ? 'Checking…' : 'Check status'}
+              </Text>
+            </TouchableOpacity>
+            <Text style={{ color: colors.textMuted }}>·</Text>
+            <TouchableOpacity onPress={handleSignOut} hitSlop={8} style={styles.pSignOut} accessibilityRole="button">
+              <LogOut size={14} color={colors.textSecondary} />
+              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.topLink, { color: colors.textSecondary }]}>Sign out</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </ScreenContainer>
@@ -794,80 +759,56 @@ export default function AccountSetupScreen() {
   if (accessState === 'suspended') {
     return (
       <ScreenContainer scrollable background={<AuthBackground animated={false} />}>
-        <View style={styles.centerContainer}>
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                width: '100%',
-                maxWidth: 480,
-              },
-            ]}
-          >
-            <View style={[styles.accentBar, { backgroundColor: colors.error }]} />
-
-            <View
-              style={[
-                styles.iconCircle,
-                {
-                  backgroundColor: colors.errorLight,
-                  borderColor: colors.error,
-                },
-              ]}
-            >
-              <TriangleAlert size={40} color={colors.error} strokeWidth={ICON_STROKE.light} />
-            </View>
-
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Account Suspended
-            </Text>
-
-            <View
-              style={[
-                styles.statusBadge,
-                {
-                  backgroundColor: colors.errorLight,
-                  borderColor: colors.error,
-                },
-              ]}
-            >
-              <TriangleAlert size={13} color={colors.error} />
-              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.statusBadgeText, { color: colors.error }]}>
-                Access Suspended
-              </Text>
-            </View>
-
-            <Text style={[styles.body, { color: colors.textSecondary, marginBottom: spacing.lg }]}>
-              Your access to CSE Research Hub features has been suspended by the
-              department administration.
-            </Text>
-
-            <View
-              style={[
-                styles.noticeBox,
-                {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.borderSubtle,
-                  marginBottom: spacing.xl,
-                },
-              ]}
-            >
-              <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
-                Please reach out to the CSE department administrator or research
-                committee to resolve this suspension.
-              </Text>
-            </View>
-
-            <Button
-              label="Sign Out"
-              onPress={handleSignOut}
-              variant="secondary"
-              icon={<LogOut size={16} color={colors.textPrimary} />}
-              fullWidth
-            />
+        <View style={styles.pendingWrap}>
+          <View style={[styles.pendingIcon, { backgroundColor: colors.errorLight }]}>
+            <ShieldAlert size={26} color={colors.error} />
           </View>
+          <Text style={[styles.pendingTitle, { color: colors.textPrimary }]} accessibilityRole="header">
+            Account suspended
+          </Text>
+          <Text style={[styles.pendingText, { color: colors.textSecondary }]}>
+            The CSE department admins have paused your access. Your profile and posts are kept, and come back if your account is reinstated.
+          </Text>
+
+          <View style={[styles.pendingCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, gap: spacing.md }]}>
+            <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.statusOverline, { color: colors.textSecondary }]}>
+              What to do
+            </Text>
+            <View style={styles.nextRow}>
+              <Mail size={18} color={colors.primary} />
+              <Text style={[styles.nextText, { color: colors.textPrimary }]}>
+                Contact the CSE department admin or research committee to resolve it.
+              </Text>
+            </View>
+            {userProfile?.email ? (
+              <View style={styles.nextRow}>
+                <IdCard size={18} color={colors.primary} />
+                <Text style={[styles.nextText, { color: colors.textPrimary }]}>
+                  Mention your account email: <Text style={{ fontFamily: fontFamilies.sansSemiBold }}>{userProfile.email}</Text>
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.nextRow}>
+              <RefreshCw size={18} color={colors.primary} />
+              <Text style={[styles.nextText, { color: colors.textPrimary }]}>
+                Once reinstated, the app opens automatically.
+              </Text>
+            </View>
+          </View>
+
+          <Button
+            label="Check status"
+            onPress={handleRefresh}
+            variant="secondary"
+            icon={<RefreshCw size={16} color={colors.textPrimary} />}
+            loading={isRefreshing}
+            fullWidth
+            style={{ marginTop: spacing.sm }}
+          />
+          <TouchableOpacity onPress={handleSignOut} hitSlop={8} style={styles.pSignOut} accessibilityRole="button">
+            <LogOut size={14} color={colors.textSecondary} />
+            <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.topLink, { color: colors.textSecondary }]}>Sign out</Text>
+          </TouchableOpacity>
         </View>
       </ScreenContainer>
     );
@@ -1758,6 +1699,11 @@ const styles = StyleSheet.create({
   pRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   pKey: { ...typography.bodySmall },
   pVal: { ...typography.bodySmall, fontFamily: fontFamilies.sansSemiBold, flexShrink: 1, textAlign: 'right' },
+  statusOverline: { ...typography.overline },
+  reasonQuote: { ...typography.body, marginTop: spacing.sm, paddingLeft: 12, borderLeftWidth: 3 },
+  nextRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  nextText: { ...typography.bodySmall, flex: 1 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   pSignOut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing.sm },
   progressTrack: { height: 3, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: 3, borderRadius: 2 },

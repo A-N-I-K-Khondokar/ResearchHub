@@ -5,13 +5,13 @@ import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
 import { getDashboardCounts, getUsersPage, USERS_PAGE_SIZE } from '../services/admin.service';
 import type { UserProfile, ApprovalStatus } from '../types/user.types';
-import type { ActionType } from '../components/users/ApprovalActionDialog';
+import type { UserAction } from '../components/users/ApprovalActionDialog';
 
 type Filter = ApprovalStatus | 'all';
 
 interface UsersPageProps {
   onInspectUser: (user: UserProfile) => void;
-  onActionClick: (user: UserProfile, action: ActionType) => void;
+  onActionClick: (user: UserProfile, action: UserAction) => void;
   /** Current status filter (kept in the URL: #/users/rejected). */
   filter: Filter;
   onFilterChange: (filter: Filter) => void;
