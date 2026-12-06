@@ -7,11 +7,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "cseresearchhub",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#2471E7"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.cse.researchhub",
@@ -32,6 +27,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#2471E7"
+        }
+      ],
       "@react-native-google-signin/google-signin"
     ],
     "experiments": {

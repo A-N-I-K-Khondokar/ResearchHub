@@ -22,8 +22,16 @@ import { CollabProvider } from '@/context/CollabContext';
 import { ContactCardProvider } from '@/context/ContactCardContext';
 import { OnboardingProvider, useOnboarding } from '@/context/OnboardingContext';
 
-// Keep the native splash screen visible while fonts load
+// Keep the native splash (app logo) up until the first real screen is ready:
+// fonts loaded AND auth / profile / onboarding resolved (hidden in AuthGuard).
 SplashScreen.preventAutoHideAsync().catch(() => {
+  /* ignore */
+});
+SplashScreen.setOptions?.({ duration: 250, fade: true });
+
+/** Safety net: never keep the splash longer than this (e.g. offline start). */
+const SPLASH_MAX_MS = 8000;
+const hideSplash = () => SplashScreen.hideAsync().catch(() => {
   /* ignore */
 });
 
@@ -43,7 +51,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
  *  6. Approved → grant access to protected research tabs; redirect auth screens to (tabs).
  *     A newly approved account first sees the one-time welcome in (onboarding).
  *
- * Public segments: (auth), index (redirects to auth/splash).
+ * Public segments: (auth), index (sends the user to their first screen).
  * Protected segments: (tabs), (onboarding), (research), (profile), (explore).
  */
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -83,7 +91,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 
       case 'email-unverified': {
         // Unverified email: lock to verify-email screen
-        const allowedUnverifiedScreens = ['verify-email', 'splash'];
+        const allowedUnverifiedScreens = ['verify-email'];
         if (!inAuthGroup || !allowedUnverifiedScreens.includes(currentScreen ?? '')) {
           router.replace('/(auth)/verify-email' as any);
         }
@@ -121,9 +129,20 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, isProfileLoading, accessState, onboarding, segments, router]);
 
-  // Prevent flash: show nothing while loading auth session or Firestore profile
-  if (isLoading || isProfileLoading || accessState === 'profile-loading') return null;
-  if (accessState === 'approved' && onboarding === 'loading') return null;
+  // Ready = we know the first screen. Until then the native splash stays up
+  // (instead of a blank page followed by a login-page flash).
+  const ready =
+    !(isLoading || isProfileLoading || accessState === 'profile-loading') &&
+    !(accessState === 'approved' && onboarding === 'loading');
+
+  useEffect(() => {
+    if (!ready) return;
+    // Let the first screen paint, then reveal it.
+    const t = setTimeout(hideSplash, 50);
+    return () => clearTimeout(t);
+  }, [ready]);
+
+  if (!ready) return null;
 
   return <>{children}</>;
 }
@@ -176,13 +195,12 @@ export default function RootLayout() {
     SourceSerif4_700Bold,
   });
 
+  // The splash is hidden by AuthGuard once the first screen is known;
+  // this only guarantees it never stays up forever.
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync().catch(() => {
-        /* ignore */
-      });
-    }
-  }, [fontsLoaded, fontError]);
+    const t = setTimeout(hideSplash, SPLASH_MAX_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   if (!fontsLoaded && !fontError) {
     return null;

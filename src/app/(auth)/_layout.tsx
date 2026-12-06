@@ -13,7 +13,6 @@ export default function AuthLayout() {
         animation: 'slide_from_right',
       }}
     >
-      <Stack.Screen name="splash" />
       <Stack.Screen name="login" />
       <Stack.Screen name="sign-up" />
       <Stack.Screen name="verify-email" />
