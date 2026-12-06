@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search } from 'lucide-react-native';
+import { Search } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { HeaderIconButton, TabHeader } from './TabHeader';
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { useRouter } from 'expo-router';
-import { CheckCircle2 } from 'lucide-react-native';
+import { CheckCircle2 } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenContainer, Button } from '@/components';
 import { radius, spacing, typography } from '@/constants';

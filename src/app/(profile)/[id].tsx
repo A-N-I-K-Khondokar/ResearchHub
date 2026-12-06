@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { User, UserPlus, Check, Clock, Eye, Star } from 'lucide-react-native';
+import { User, UserPlus, Check, Clock, Eye, Star } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { WorkRow } from '@/components/search/SearchRows';
 import { useCollaborate } from '@/hooks/useCollaborate';
@@ -36,9 +36,13 @@ import { getPublicProfile } from '@/services/user.service';
 import { getPublishedWorksByAuthor } from '@/services/research.service';
 import { useConnections } from '@/hooks/useConnections';
 import { useToast } from '@/context/ToastContext';
+import { RecentWork } from '@/components/profile/RecentWork';
+import { ShowcaseSection } from '@/components/profile/Showcase';
+import { subscribeShowcase } from '@/services/showcase.service';
+import type { ShowcaseItem } from '@/utils/showcase';
 import { getContactCard } from '@/services/collab.service';
 import type { ContactCard } from '@/types/collab.types';
-import { Mail, MessageCircle, Lock } from 'lucide-react-native';
+import { Mail, MessageCircle, Lock } from '@/components/icons';
 import { contactActionFor } from '@/utils/contact';
 import { copyContact } from '@/components/common/ContactSheet';
 import type { PublicProfile } from '@/types/user.types';
@@ -77,6 +81,13 @@ export default function ResearcherProfileScreen() {
   const [state, setState] = useState<LoadState>('loading');
   const [contact, setContact] = useState<ContactCard | null>(null);
   const isConnected = Boolean(id) && relationship(id as string).state === 'connected';
+
+  // Hand-picked papers / projects (visible to every approved researcher)
+  const [showcase, setShowcase] = useState<ShowcaseItem[]>([]);
+  useEffect(() => {
+    if (!id) return;
+    return subscribeShowcase(id, setShowcase, () => setShowcase([]));
+  }, [id]);
 
   // Contact card is readable only once connected (enforced by the rules)
   useEffect(() => {
@@ -231,6 +242,17 @@ export default function ResearcherProfileScreen() {
               { label: 'Collaborations', value: collabPosts.length, onPress: collabPosts.length ? () => scrollTo('collabs') : undefined },
               { label: 'Interests', value: profile.researchInterests.length, onPress: () => scrollTo('interests') },
             ]}
+          />
+
+          {/* Featured work — papers / projects they added by hand */}
+          <ShowcaseSection items={showcase} firstName={profile.displayName.split(' ')[0]} />
+
+          {/* Recent work — what they're doing now (all approved researchers can see this) */}
+          <RecentWork
+            works={works}
+            firstName={profile.displayName.split(' ')[0]}
+            onOpen={(w) => router.push(`/(research)/${w.id}` as any)}
+            onSeeAll={() => scrollTo(workPosts.length ? 'work' : 'collabs')}
           />
 
           {sharedInterests.length > 0 ? (

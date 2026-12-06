@@ -10,7 +10,7 @@ import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Filter, ArrowUpDown } from 'lucide-react-native';
+import { Filter, ArrowUpDown } from '@/components/icons';
 import { spacing, radius, typography, fontFamilies, shadows } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';
 import { SectionHeader } from '@/components/common/SectionHeader';

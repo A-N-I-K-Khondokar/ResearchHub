@@ -8,7 +8,7 @@ import {
   TextInputProps,
 } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Search, X, SlidersHorizontal } from 'lucide-react-native';
+import { Search, X, SlidersHorizontal } from '@/components/icons';
 import { radius, spacing, typography } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';
 import { FieldFrame } from './TextField';

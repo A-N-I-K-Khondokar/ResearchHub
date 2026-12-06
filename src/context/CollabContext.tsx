@@ -20,11 +20,11 @@ import {
   View,
 } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Users, X } from 'lucide-react-native';
+import { Users, X } from '@/components/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { TextField } from '@/components/common/TextField';
-import { useToast } from '@/context/ToastContext';
+import { useToast, ToastOutlet } from '@/context/ToastContext';
 import { useContactCard } from '@/context/ContactCardContext';
 import { applyToCollaboration, subscribeMyApplications, withdrawApplication } from '@/services/collab.service';
 import { Button } from '@/components/common/Button';
@@ -135,7 +135,7 @@ export const CollabProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (request: CollabRequest) => {
       try {
         await withdrawApplication(request.id);
-        toast.show('Application withdrawn', 'info');
+        toast.show(`Your application to "${request.workTitle}" was withdrawn.`, 'delete', { title: 'Application withdrawn' });
       } catch {
         toast.show('Could not withdraw the application', 'error');
       }
@@ -274,6 +274,7 @@ export const CollabProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <ToastOutlet />
       </Modal>
     </CollabContext.Provider>
   );

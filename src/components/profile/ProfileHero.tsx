@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { spacing, radius, typography, fontFamilies } from '@/constants';
 import { cardShadow } from '@/constants/cards';

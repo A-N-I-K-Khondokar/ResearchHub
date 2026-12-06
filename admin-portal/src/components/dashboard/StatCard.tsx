@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, type LucideIcon } from 'lucide-react';
+import { ArrowRight, type LucideIcon } from '../icons';
 
 interface StatCardProps {
   title: string;

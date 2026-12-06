@@ -7,8 +7,9 @@
 
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, type TextStyle, type StyleProp } from 'react-native';
+import { useOpenProfile } from '@/hooks/useOpenProfile';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { BookOpen, Check, Clock, Layers, UserPlus, Users } from 'lucide-react-native';
+import { BookOpen, Check, Clock, Layers, UserPlus, Users } from '@/components/icons';
 import { TopicIcon } from '@/components/common/TopicIcon';
 import { useTheme } from '@/context/ThemeContext';
 import { Avatar } from '@/components/common/Avatar';
@@ -126,6 +127,7 @@ export const WorkRow: React.FC<{
   /** Collaboration action (from useCollaborate); omitted for work posts. */
   action?: CollaborateProps;
 }> = ({ work, terms, reason, onPress, action }) => {
+  const openProfile = useOpenProfile();
   const { colors } = useTheme();
   const isCollab = work.postType === 'collaboration';
   const closed = isCollab && work.collabStatus === 'closed';
@@ -146,7 +148,12 @@ export const WorkRow: React.FC<{
       <View style={styles.body}>
         <HighlightText text={work.title} terms={terms} style={[styles.postTitle, { color: colors.textPrimary }]} numberOfLines={2} />
         <View style={styles.metaLine}>
-          <Text style={[styles.meta, { color: colors.textSecondary, flexShrink: 1 }]} numberOfLines={1}>
+          <Text
+            style={[styles.meta, { color: colors.textSecondary, flexShrink: 1 }]}
+            numberOfLines={1}
+            onPress={() => openProfile(work.userId)}
+            accessibilityRole="link"
+          >
             {work.authorName}
           </Text>
           {work.stage ? (

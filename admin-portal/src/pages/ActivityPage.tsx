@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, CheckCheck, Trash2, History, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, History, RefreshCw } from '../components/icons';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';

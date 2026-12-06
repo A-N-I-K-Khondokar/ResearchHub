@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle, XCircle, Eye, Radio, CheckCircle2, Clock, CheckSquare } from 'lucide-react';
+import { CheckCircle, XCircle, Eye, Radio, CheckCircle2, Clock, CheckSquare } from '../components/icons';
 import { useNotifications } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Avatar } from '../components/common/Avatar';

@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { useToast } from '@/context/ToastContext';
 import { useRouter } from 'expo-router';
-import { MailCheck, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react-native';
+import { MailCheck, ArrowLeft, RefreshCw, CheckCircle2 } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenContainer, Button } from '@/components';
 import { radius, spacing, typography, fontFamilies } from '@/constants';

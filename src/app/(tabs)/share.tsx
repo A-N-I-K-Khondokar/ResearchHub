@@ -24,7 +24,7 @@ import {
   BookOpen,
   FlaskConical,
   PenTool,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { spacing, radius, fontFamilies, typography } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';
 import { TextField, FieldFrame } from '@/components/common/TextField';
@@ -37,7 +37,7 @@ import { formatResearchTag } from '@/utils/researchWork';
 import { RESEARCH_LIMITS, type ResearchStage, type ResearchPostType, SUGGESTED_COLLAB_ROLES } from '@/types/research.types';
 import { useLocalSearchParams } from 'expo-router';
 import { CurrentWorkCard } from '@/components/cards/CurrentWorkCard';
-import { Users, Eye, Send, ChevronDown, ChevronUp, Check, CheckCircle2, Circle, Save, Star } from 'lucide-react-native';
+import { Users, Eye, Send, ChevronDown, ChevronUp, Check, CheckCircle2, Circle, Save, Star } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { useToast } from '@/context/ToastContext';
 import { tagMatchKey } from '@/utils/researchWork';
@@ -266,7 +266,9 @@ export default function ShareTab() {
       destructive: true,
       icon: 'warning',
     });
-    if (ok) handleModalClose();
+    if (!ok) return;
+    handleModalClose();
+    toast.show('Form cleared', 'delete');
   };
 
   // Form Validation & Firestore Submission

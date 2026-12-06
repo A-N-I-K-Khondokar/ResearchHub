@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, type LucideIcon } from 'lucide-react';
+import { MoreHorizontal, type LucideIcon } from '../icons';
 
 export interface RowMenuItem {
   label: string;

@@ -8,7 +8,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamilies, radius, typography } from '@/constants';
 

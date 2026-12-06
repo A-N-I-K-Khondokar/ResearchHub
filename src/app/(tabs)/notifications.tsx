@@ -21,9 +21,11 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { useOpenProfile } from '@/hooks/useOpenProfile';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { useRouter } from 'expo-router';
-import { BadgeCheck, BellOff, Check, CheckCheck, UserPlus, Users, XCircle, UserMinus } from 'lucide-react-native';
+import { BadgeCheck, BellOff, Check, CheckCheck, UserPlus, Users, XCircle, UserMinus } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { spacing, radius, typography, fontFamilies } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';
@@ -43,7 +45,11 @@ import {
   NOTIFICATIONS_LIMIT,
 } from '@/services/network.service';
 import { respondToApplication, subscribeReceivedApplications } from '@/services/collab.service';
-import { formatWorkDate } from '@/services/research.service';
+import { formatWorkDate, subscribeMyResearchWorks } from '@/services/research.service';
+import { useResearchDirectory } from '@/hooks/useResearchDirectory';
+import { bestMatch, useApplicantInsights } from '@/hooks/useApplicantInsights';
+import { ApplicantMatch } from '@/components/research/ApplicantInsights';
+import type { ResearchWork } from '@/types/research.types';
 import { chooseAction, confirmAction } from '@/utils/dialogs';
 import type { InAppNotification } from '@/types/network.types';
 import type { CollabRequest } from '@/types/collab.types';
@@ -117,7 +123,19 @@ export default function NotificationsTab() {
       setReceivedLoaded(true);
     });
   }, [uid]);
+  const openProfile = useOpenProfile();
   const requestById = useMemo(() => new Map(received.map((r) => [r.id, r] as const)), [received]);
+
+  // Profile-match scores for pending applications to my collaboration posts
+  const [myPosts, setMyPosts] = useState<ResearchWork[]>([]);
+  useEffect(() => {
+    if (!uid) return;
+    return subscribeMyResearchWorks(uid, (works) => setMyPosts(works.filter((w) => w.postType === 'collaboration')));
+  }, [uid]);
+  const postById = useMemo(() => new Map(myPosts.map((p) => [p.id, p] as const)), [myPosts]);
+  const pendingReceived = useMemo(() => received.filter((r) => r.status === 'pending'), [received]);
+  const directory = useResearchDirectory();
+  const insights = useApplicantInsights(myPosts, pendingReceived, directory.currentWorks);
 
   const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts]);
   const counts = useMemo(
@@ -168,7 +186,7 @@ export default function NotificationsTab() {
     });
     if (!ok) return;
     deleteNotifications(readIds)
-      .then(() => toast.show('Read notifications cleared', 'info'))
+      .then(() => toast.show(`${readIds.length} read notification${readIds.length === 1 ? '' : 's'} removed`, 'delete', { title: 'Notifications cleared' }))
       .catch(() => toast.show('Could not clear notifications', 'error'));
   };
 
@@ -180,7 +198,7 @@ export default function NotificationsTab() {
         destructive: true,
         onPress: () => {
           deleteNotification(item.id)
-            .then(() => toast.show('Notification removed', 'info'))
+            .then(() => toast.show('Notification removed', 'delete'))
             .catch(() => toast.show('Could not remove it', 'error'));
         },
       },
@@ -362,6 +380,17 @@ export default function NotificationsTab() {
               “{req.message}”
             </Text>
           ) : null}
+          {postById.has(req.workId) ? (
+            <ApplicantMatch
+              insight={insights[req.id]}
+              postTags={postById.get(req.workId)?.tags ?? []}
+              window={30}
+              onOpenWork={(id) => {
+                markRead(item);
+                router.push(`/(research)/${id}` as any);
+              }}
+            />
+          ) : null}
           <View style={styles.btnRow}>
             {busy ? (
               <ActivityIndicator size="small" color={colors.primary} />
@@ -446,6 +475,10 @@ export default function NotificationsTab() {
   const renderRow = ({ item: row }: { item: Row }) => {
     if (row.kind === 'group') {
       const first = row.items[0];
+      const groupRequests = row.items
+        .map((a) => requestById.get(a.connectionId))
+        .filter((r): r is NonNullable<typeof r> => Boolean(r && r.status === 'pending'));
+      const groupBest = bestMatch(groupRequests, insights);
       const unread = row.items.some((a) => !a.read);
       const others = row.items.length - 1;
       return rowShell(
@@ -457,15 +490,22 @@ export default function NotificationsTab() {
         },
         undefined,
         <>
-          <View style={styles.avatarWrap}>
+          <ProfileLink uid={first.actorUid} name={first.actorName} style={styles.avatarWrap}>
             <Avatar name={first.actorName} uri={first.actorPhotoURL} size="md" />
             {typeBadge('collab_request')}
-          </View>
+          </ProfileLink>
           <View style={styles.body}>
             <Text style={[styles.message, { color: colors.textSecondary }]}>
-              <Text style={[styles.actor, { color: colors.textPrimary }]}>{first.actorName}</Text>
+              <Text style={[styles.actor, { color: colors.textPrimary }]} onPress={() => openProfile(first.actorUid)}>{first.actorName}</Text>
               {` and ${others} other${others === 1 ? '' : 's'} applied to "${row.workTitle}".`}
             </Text>
+            {groupBest ? (
+              <View style={[styles.bestLine, { backgroundColor: groupBest.score >= 70 ? colors.successLight : groupBest.score >= 40 ? colors.warningLight : colors.surfaceSubtle }]}>
+                <Text style={[styles.bestLineText, { color: groupBest.score >= 70 ? colors.success : groupBest.score >= 40 ? colors.warning : colors.textSecondary }]} numberOfLines={1}>
+                  Best match: {groupBest.request.applicant.displayName} · {groupBest.score}%
+                </Text>
+              </View>
+            ) : null}
             <View style={styles.btnRow}>
               {smallBtn(`Review ${row.items.length} applicants`, () => {
                 row.items.forEach(markRead);
@@ -487,13 +527,13 @@ export default function NotificationsTab() {
       () => openAlert(item),
       () => openMenu(item),
       <>
-        <View style={styles.avatarWrap}>
+        <ProfileLink uid={item.actorUid} name={item.actorName} style={styles.avatarWrap}>
           <Avatar name={item.actorName || 'Researcher'} uri={item.actorPhotoURL} size="md" />
           {typeBadge(item.type)}
-        </View>
+        </ProfileLink>
         <View style={styles.body}>
           <Text style={[styles.message, { color: colors.textSecondary }]}>
-            <Text style={[styles.actor, { color: colors.textPrimary }]}>{item.actorName || 'Researcher'} </Text>
+            <Text style={[styles.actor, { color: colors.textPrimary }]} onPress={() => openProfile(item.actorUid)}>{item.actorName || 'Researcher'} </Text>
             {message}
           </Text>
           {renderActions(item)}
@@ -645,13 +685,15 @@ export default function NotificationsTab() {
       <ContactSheet
         person={contactPerson}
         onClose={() => setContactPerson(null)}
-        onViewProfile={(id) => router.push(`/(profile)/${id}` as any)}
+        onViewProfile={openProfile}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  bestLine: { alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 10, height: 24, borderRadius: 999, justifyContent: 'center' },
+  bestLineText: { ...typography.caption, fontFamily: fontFamilies.sansSemiBold, fontVariant: ['tabular-nums'] },
   safeArea: { flex: 1 },
   container: { flex: 1 },
   listContent: { paddingBottom: spacing.xxl, flexGrow: 1 },

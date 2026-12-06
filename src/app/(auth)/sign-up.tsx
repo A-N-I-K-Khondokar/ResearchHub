@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { useRouter } from 'expo-router';
-import { User, Mail, Lock, Building, Calendar } from 'lucide-react-native';
+import { User, Mail, Lock, Building, Calendar } from '@/components/icons';
 import {
   ScreenContainer,
   Button,

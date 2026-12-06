@@ -341,9 +341,10 @@ export async function resetAccount(target: UserProfile, onStep?: (label: string)
   await deleteInBatches(pairIds.map((id) => doc(db, 'connections', id)));
 
   // 5. Saved items and contact card
-  step('Removing saved items and contact card…');
+  step('Removing saved items, showcase and contact card…');
   const saved = (await getDocs(collection(db, 'users', uid, 'saved_items'))).docs;
-  await deleteInBatches([...saved.map((d) => d.ref), doc(db, 'contact_cards', uid)]);
+  const showcase = (await getDocs(collection(db, 'users', uid, 'showcase'))).docs;
+  await deleteInBatches([...saved.map((d) => d.ref), ...showcase.map((d) => d.ref), doc(db, 'contact_cards', uid)]);
 
   // 6. Finally the profile, directory entry and outbox record (re-application gate)
   step('Removing the profile…');

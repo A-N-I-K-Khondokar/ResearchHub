@@ -9,6 +9,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, RefreshControl } from 'react-native';
+import { useOpenProfile } from '@/hooks/useOpenProfile';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -26,7 +28,7 @@ import {
   X,
   Star,
   UserCheck,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { FieldFrame } from '@/components/common/TextField';
 import { spacing, radius, typography, fontFamilies } from '../../constants';
 import { cardShadow } from '@/constants/cards';
@@ -180,7 +182,7 @@ export default function MyNetworkScreen() {
   // ---------------------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------------------
-  const openProfile = (uid: string) => router.push(`/(profile)/${uid}` as any);
+  const openProfile = useOpenProfile();
   const contact = (p: { uid: string; displayName: string; photoURL: string | null; designation?: string }, subtitle?: string) =>
     setContactPerson({ uid: p.uid, displayName: p.displayName, photoURL: p.photoURL, subtitle: subtitle ?? p.designation });
   const connectionMenu = (c: Connection) => {
@@ -489,9 +491,9 @@ export default function MyNetworkScreen() {
                   {w.team.length ? (
                     <View style={styles.stack}>
                       {w.team.slice(0, 4).map((m, i) => (
-                        <View key={m.uid} style={[styles.stackItem, i > 0 && { marginLeft: -8 }, { borderColor: colors.surface }]}>
+                        <ProfileLink key={m.uid} uid={m.uid} name={m.displayName} style={[styles.stackItem, i > 0 && { marginLeft: -8 }, { borderColor: colors.surface }]}>
                           <Avatar name={m.displayName} uri={m.photoURL} size="xs" />
-                        </View>
+                        </ProfileLink>
                       ))}
                     </View>
                   ) : null}
@@ -524,11 +526,14 @@ export default function MyNetworkScreen() {
               style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
               accessibilityRole="button"
             >
-              <Avatar name={w.authorName} uri={w.authorPhotoURL} size="md" />
+              <ProfileLink uid={w.authorUid} name={w.authorName}>
+                <Avatar name={w.authorName} uri={w.authorPhotoURL} size="md" />
+              </ProfileLink>
               <View style={styles.rowBody}>
                 <Text style={[styles.workName, { color: colors.textPrimary }]} numberOfLines={1}>{w.title}</Text>
                 <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {roleFor.get(w.id) ?? 'Member'} · led by {w.authorName.split(' ')[0]}
+                  {roleFor.get(w.id) ?? 'Member'} · led by{' '}
+                  <Text style={{ color: colors.primary }} onPress={() => openProfile(w.authorUid)}>{w.authorName.split(' ')[0]}</Text>
                 </Text>
               </View>
               {btn(

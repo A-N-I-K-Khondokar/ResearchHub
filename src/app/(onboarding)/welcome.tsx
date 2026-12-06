@@ -4,7 +4,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, BookOpen, Users, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, BookOpen, Users, UserPlus, type LucideIcon } from '@/components/icons';
 import { Button } from '@/components/common/Button';
 import { OnboardingScaffold } from '@/components/onboarding/OnboardingScaffold';
 import { useAuth } from '@/context/AuthContext';

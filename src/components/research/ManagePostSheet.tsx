@@ -8,10 +8,15 @@
 
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ToastOutlet } from '@/context/ToastContext';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Check, ChevronRight, Pencil, Send, Settings2, UserMinus, X, XCircle } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronRight, Pencil, Send, Settings2, UserMinus, X, XCircle } from '@/components/icons';
 import { RemoveMemberPanel } from './RemoveMemberSheet';
+import { ApplicantControls, ApplicantMatch, type ApplicantSort } from './ApplicantInsights';
+import { bestMatch, type ApplicantInsight } from '@/hooks/useApplicantInsights';
+import { passesRecentFilter, type RecentFilter, type RecentWindow } from '@/utils/applicantMatch';
 import { useTheme } from '@/context/ThemeContext';
 import { Avatar } from '@/components/common/Avatar';
 import { SoftDangerButton } from '@/components/common/SoftDangerButton';
@@ -36,6 +41,8 @@ interface ManagePostSheetProps {
   /** Remove an accepted member (reason required). Resolves null on success, or an error message. */
   onRemoveMember: (request: CollabRequest, message: string) => Promise<string | null>;
   onDelete: () => void;
+  /** Profile-match analysis per request id (author only). */
+  insights?: Record<string, ApplicantInsight>;
 }
 
 export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
@@ -52,6 +59,7 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
   onRespond,
   onRemoveMember,
   onDelete,
+  insights = {},
 }) => {
   const { colors } = useTheme();
   const router = useRouter();
@@ -59,9 +67,35 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
   // Team = accepted applications (each one can be removed with a reason).
   const members = applicants.filter((a) => a.status === 'accepted');
   const others = applicants.filter((a) => a.status !== 'accepted');
-  const sorted = [...others].sort(
-    (a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1),
-  );
+  // Sort / filter applicants: pending always first, then the chosen order.
+  const [sortBy, setSortBy] = useState<ApplicantSort>('newest');
+  const [recentFilter, setRecentFilter] = useState<RecentFilter>('all');
+  const [recentWindow, setRecentWindow] = useState<RecentWindow>(30);
+  const createdMs = (r: CollabRequest) => r.createdAt?.toMillis?.() ?? 0;
+  const sorted = others
+    .filter((r) => {
+      const ins = insights[r.id];
+      if (!ins || ins.loading) return recentFilter === 'all';
+      return passesRecentFilter(recentFilter, ins.works, work.tags ?? [], recentWindow);
+    })
+    .sort((a, b) => {
+      const pa = a.status === 'pending' ? 0 : 1;
+      const pb = b.status === 'pending' ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      if (sortBy === 'match') return (insights[b.id]?.match?.score ?? -1) - (insights[a.id]?.match?.score ?? -1);
+      if (sortBy === 'recent') return (insights[b.id]?.latest?.createdAtMs ?? 0) - (insights[a.id]?.latest?.createdAtMs ?? 0);
+      return createdMs(b) - createdMs(a);
+    });
+  // Best match among applicants still waiting (falls back to everyone listed).
+  const waiting = others.filter((r) => r.status === 'pending');
+  const top = bestMatch(waiting.length ? waiting : others, insights);
+  const topLevel = top ? insights[top.request.id]?.match?.level : undefined;
+  const topTone =
+    topLevel === 'strong'
+      ? { fg: colors.success, bg: colors.successLight, word: 'Strong' }
+      : topLevel === 'good'
+        ? { fg: colors.warning, bg: colors.warningLight, word: 'Good' }
+        : { fg: colors.textSecondary, bg: colors.surfaceSubtle, word: 'Low' };
   const pending = applicants.filter((a) => a.status === 'pending').length;
   // "Remove from team" is a step inside this sheet (no second modal).
   const [removing, setRemoving] = useState<CollabRequest | null>(null);
@@ -254,9 +288,56 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
                 <Text style={[styles.section, { color: colors.textSecondary }]}>
                   Applicants ({others.length}){pending ? ` · ${pending} waiting` : ''}
                 </Text>
+                {/* Best match summary */}
+                {top && others.length > 1 ? (
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => setSortBy('match')}
+                    style={[styles.bestCard, { borderColor: topTone.fg, backgroundColor: topTone.bg }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Best match: ${top.request.applicant.displayName}, ${top.score} percent. Sort by best match`}
+                  >
+                    <ProfileLink uid={top.request.applicantUid} name={top.request.applicant.displayName} onBeforeOpen={onClose}>
+                      <Avatar name={top.request.applicant.displayName} uri={top.request.applicant.photoURL} size="sm" />
+                    </ProfileLink>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.bestLabel, { color: topTone.fg }]}>
+                        Best match{waiting.length ? ' · waiting for you' : ''}
+                      </Text>
+                      <Text style={[styles.rowTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {top.request.applicant.displayName}
+                      </Text>
+                      <Text style={[styles.rowSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                        Applied as {top.request.role}
+                      </Text>
+                    </View>
+                    <View style={styles.bestScoreBox}>
+                      <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.bestScore, { color: topTone.fg }]}>
+                        {top.score}%
+                      </Text>
+                      <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.bestWord, { color: topTone.fg }]}>
+                        {topTone.word}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ) : null}
+                {others.length > 1 ? (
+                  <ApplicantControls
+                    sort={sortBy}
+                    onSort={setSortBy}
+                    filter={recentFilter}
+                    onFilter={setRecentFilter}
+                    window={recentWindow}
+                    onWindow={setRecentWindow}
+                    shown={sorted.length}
+                    total={others.length}
+                  />
+                ) : null}
                 {sorted.length === 0 ? (
                   <Text style={[styles.empty, { color: colors.textSecondary }]}>
-                    No applications yet. They appear here and in Notifications.
+                    {others.length === 0
+                      ? 'No applications yet. They appear here and in Notifications.'
+                      : 'No applicants match this filter. Try another filter or time window.'}
                   </Text>
                 ) : (
                   sorted.map((r) => (
@@ -278,6 +359,11 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
                             {r.applicant.designation} · {formatWorkDate(r.createdAt)}
                           </Text>
                         </View>
+                        {top && top.request.id === r.id && others.length > 1 ? (
+                          <View style={[styles.topTag, { backgroundColor: topTone.bg }]}>
+                            <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.topTagText, { color: topTone.fg }]}>Top match</Text>
+                          </View>
+                        ) : null}
                         <View style={[styles.rolePill, { backgroundColor: colors.primaryMuted }]}>
                           <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.roleText, { color: colors.primary }]} numberOfLines={1}>
                             {r.role}
@@ -289,6 +375,15 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
                           {r.message}
                         </Text>
                       ) : null}
+                      <ApplicantMatch
+                        insight={insights[r.id]}
+                        postTags={work.tags ?? []}
+                        window={recentWindow}
+                        onOpenWork={(id) => {
+                          onClose();
+                          router.push(`/(research)/${id}` as any);
+                        }}
+                      />
                       {r.status === 'pending' ? (
                         <View style={styles.actions}>
                           <TouchableOpacity
@@ -344,6 +439,7 @@ export const ManagePostSheet: React.FC<ManagePostSheetProps> = ({
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      <ToastOutlet />
     </Modal>
   );
 };
@@ -396,6 +492,13 @@ const styles = StyleSheet.create({
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm },
   removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: spacing.compactButtonHeight, paddingHorizontal: 12, borderWidth: 1, borderRadius: radius.button },
   removeText: { ...typography.buttonSmall },
+  bestCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: 12 },
+  bestLabel: { ...typography.overline },
+  bestScoreBox: { alignItems: 'flex-end' },
+  bestScore: { ...typography.title, fontFamily: fontFamilies.sansBold, fontSize: 22, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  bestWord: { ...typography.caption, fontFamily: fontFamilies.sansSemiBold },
+  topTag: { paddingHorizontal: 8, height: 22, borderRadius: radius.full, justifyContent: 'center' },
+  topTagText: { ...typography.micro, fontFamily: fontFamilies.sansBold },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.xs },
   danger: { borderTopWidth: 1, paddingTop: spacing.md, marginTop: spacing.sm },
 });

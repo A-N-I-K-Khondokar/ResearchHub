@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, X, ArrowRight } from 'lucide-react';
+import { Bell, X, ArrowRight } from '../icons';
 import { useNotifications } from '../../context/NotificationContext';
 
 interface ToastContainerProps {

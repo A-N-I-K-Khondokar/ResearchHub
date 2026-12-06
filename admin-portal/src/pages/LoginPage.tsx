@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { GraduationCap, LogIn, AlertTriangle, Info, Loader2, UserCheck, Users, History } from 'lucide-react';
+import { GraduationCap, LogIn, AlertTriangle, Info, Loader2, UserCheck, Users, History } from '../components/icons';
 import { ENV } from '../config/env';
 
 /** Google "G" mark (official four colours). */

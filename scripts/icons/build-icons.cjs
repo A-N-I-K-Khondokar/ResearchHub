@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/**
+ * scripts/icons/build-icons.cjs
+ *
+ * Builds the app's duotone icon set ("D · Soft duotone") for BOTH the mobile
+ * app and the admin portal, from the Lucide shapes already in node_modules.
+ * No runtime icon library is used: the output is plain data + one small
+ * renderer per platform.
+ *
+ *   node scripts/icons/build-icons.cjs        (npm run icons)
+ *
+ * It scans the source for every icon name imported from the icon module
+ * (or still from lucide), resolves Lucide aliases (Home → house.js), and marks
+ * which shapes are closed — those get the soft fill; open strokes stay lines.
+ *
+ * Outputs (generated, do not edit by hand):
+ *   src/components/icons/index.ts
+ *   admin-portal/src/components/icons/index.ts
+ *
+ * Adding a new icon: import it from '@/components/icons' (app) or
+ * '…/components/icons' (admin), then re-run this script.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const LUCIDE = path.join(ROOT, 'node_modules', 'lucide-react-native', 'dist', 'esm');
+const TARGETS = [
+  { src: path.join(ROOT, 'src'), out: path.join(ROOT, 'src', 'components', 'icons', 'index.ts') },
+  { src: path.join(ROOT, 'admin-portal', 'src'), out: path.join(ROOT, 'admin-portal', 'src', 'components', 'icons', 'index.ts') },
+];
+const NOT_ICONS = new Set(['LucideIcon', 'LucideProps', 'IconProps', 'createDuoIcon']);
+const IMPORT_RE = /import\s+(type\s+)?\{([^}]*)\}\s*from\s*'([^']*)'/g;
+const ICON_MODULE = (m) => m === 'lucide-react-native' || m === 'lucide-react' || (/(^|\/)components\/icons$/.test(m) || /^(\.\.?\/)+icons$/.test(m));
+
+// ── Lucide alias map: exported name → icon file ──────────────────────────────
+const aliasToFile = {};
+const barrel = fs.readFileSync(path.join(LUCIDE, 'lucide-react-native.js'), 'utf8');
+for (const m of barrel.matchAll(/export \{([^}]*)\} from '\.\/icons\/([^']+)\.js'/g)) {
+  for (const part of m[1].split(',')) {
+    const name = part.trim().replace(/^default as /, '');
+    if (name) aliasToFile[name] = m[2];
+  }
+}
+
+function loadNodes(file) {
+  const src = fs.readFileSync(path.join(LUCIDE, 'icons', file + '.js'), 'utf8');
+  const start = src.indexOf('[', src.indexOf('createLucideIcon('));
+  // eslint-disable-next-line no-new-func
+  return Function('return ' + src.slice(start, src.lastIndexOf(']);') + 1))();
+}
+
+// ── Is a path closed? (every subpath ends with Z or back at its start) ───────
+const ARGC = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+function pathIsClosed(d) {
+  const tokens = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/g) || [];
+  let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, subpaths = 0, closedCount = 0, open = false;
+  const finish = (closedByZ) => {
+    if (!open) return;
+    subpaths++;
+    if (closedByZ || (Math.abs(x - sx) < 0.01 && Math.abs(y - sy) < 0.01)) closedCount++;
+    open = false;
+  };
+  while (i < tokens.length) {
+    if (/[a-zA-Z]/.test(tokens[i])) cmd = tokens[i++];
+    const lc = cmd.toLowerCase(), rel = cmd !== cmd.toUpperCase();
+    if (lc === 'z') { finish(true); x = sx; y = sy; continue; }
+    const n = ARGC[lc];
+    const a = tokens.slice(i, i + n).map(Number);
+    i += n;
+    if (lc === 'm') {
+      finish(false);
+      x = rel ? x + a[0] : a[0]; y = rel ? y + a[1] : a[1]; sx = x; sy = y; open = true;
+      cmd = rel ? 'l' : 'L'; // implicit lineto after moveto
+    } else if (lc === 'h') x = rel ? x + a[0] : a[0];
+    else if (lc === 'v') y = rel ? y + a[0] : a[0];
+    else { x = rel ? x + a[n - 2] : a[n - 2]; y = rel ? y + a[n - 1] : a[n - 1]; }
+  }
+  finish(false);
+  return subpaths > 0 && subpaths === closedCount;
+}
+
+// Closed shapes big enough to read as a soft fill.
+function fillable([tag, a]) {
+  if (tag === 'circle') return Number(a.r) >= 2;
+  if (tag === 'ellipse') return Number(a.rx) >= 2 && Number(a.ry) >= 2;
+  if (tag === 'rect') return Number(a.width) >= 3 && Number(a.height) >= 3;
+  if (tag === 'polygon') return true;
+  if (tag === 'path') return pathIsClosed(a.d);
+  return false;
+}
+
+function collectNames(dir) {
+  const names = new Set();
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'icons' || !p.includes(path.join('components', 'icons'))) walk(p); }
+      else if (/\.(tsx?|jsx?)$/.test(e.name)) {
+        const src = fs.readFileSync(p, 'utf8');
+        for (const m of src.matchAll(IMPORT_RE)) {
+          if (m[1] || !ICON_MODULE(m[3])) continue;
+          for (const part of m[2].split(',')) {
+            const t = part.trim();
+            if (!t || t.startsWith('type ')) continue;
+            const name = t.split(/\s+as\s+/)[0].trim();
+            if (!NOT_ICONS.has(name)) names.add(name);
+          }
+        }
+      }
+    }
+  };
+  walk(dir);
+  return [...names].sort();
+}
+
+const HEADER = `/**
+ * AUTO-GENERATED by scripts/icons/build-icons.cjs — do not edit by hand.
+ * Re-run \`npm run icons\` after importing a new icon name.
+ *
+ * Duotone icon set ("D · Soft duotone"): a clean line with a soft fill inside
+ * each closed shape. Shapes are from Lucide (ISC License,
+ * https://lucide.dev/license — Copyright (c) Lucide Contributors).
+ */
+`;
+
+for (const { src, out } of TARGETS) {
+  const names = collectNames(src);
+  const missing = names.filter((n) => !aliasToFile[n]);
+  if (missing.length) {
+    console.error(`Unknown icon name(s) in ${path.relative(ROOT, src)}: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  const lines = names.map((name) => {
+    const nodes = loadNodes(aliasToFile[name]).map(([tag, attrs]) => {
+      const { key, ...rest } = attrs;
+      const node = [tag, rest];
+      if (fillable([tag, rest])) node.push(1);
+      return node;
+    });
+    return `export const ${name} = createDuoIcon('${name}', ${JSON.stringify(nodes)});`;
+  });
+  const body =
+    HEADER +
+    `import { createDuoIcon } from './createDuoIcon';\n` +
+    `export { createDuoIcon } from './createDuoIcon';\n` +
+    `export type { IconProps, LucideIcon } from './createDuoIcon';\n\n` +
+    lines.join('\n') + '\n';
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, body);
+  const filled = lines.filter((l) => l.includes(',1]')).length;
+  console.log(`${path.relative(ROOT, out)}: ${names.length} icons (${filled} with a duotone fill)`);
+}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, UserCheck, Users, Activity, ShieldCheck, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LayoutDashboard, UserCheck, Users, Activity, ShieldCheck, X, PanelLeftClose, PanelLeftOpen } from '../icons';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../common/Avatar';
 

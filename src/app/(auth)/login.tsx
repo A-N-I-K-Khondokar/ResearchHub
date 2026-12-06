@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { useRouter } from 'expo-router';
-import { Mail, Lock } from 'lucide-react-native';
+import { Mail, Lock } from '@/components/icons';
 import {
   ScreenContainer,
   Button,

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Calendar, Layers, ChevronRight, ExternalLink, Users } from 'lucide-react-native';
+import { Calendar, Layers, ChevronRight, ExternalLink, Users } from '@/components/icons';
 import { spacing, radius, typography, fontFamilies } from '@/constants';
 import { cardShadow } from '@/constants/cards';
 import { useTheme } from '@/context/ThemeContext';

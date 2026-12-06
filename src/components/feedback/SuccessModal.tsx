@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Pressable,
 } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamilies, radius, spacing, typography } from '@/constants';

@@ -37,7 +37,7 @@ import {
   ShieldAlert,
   Pencil,
   IdCard,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenContainer, Button, Avatar, OnboardingProgress } from '@/components';
 import { radius, spacing, typography, fontFamilies } from '@/constants';

@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { confirmAction } from '@/utils/dialogs';
-import { useToast } from '@/context/ToastContext';
+import { useToast, type ToastType } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import {
   subscribeMyConnections,
@@ -76,11 +76,11 @@ export function useConnections() {
     [connections, myUid],
   );
 
-  const run = useCallback(async (uid: string, action: () => Promise<void>, failMessage: string, successMessage?: string) => {
+  const run = useCallback(async (uid: string, action: () => Promise<void>, failMessage: string, successMessage?: string, successType: ToastType = 'success') => {
     setBusyUid(uid);
     try {
       await action();
-      if (successMessage) toast.show(successMessage);
+      if (successMessage) toast.show(successMessage, successType);
     } catch (err) {
       console.error('[useConnections] Action failed:', err);
       toast.show(failMessage, 'error');
@@ -102,7 +102,7 @@ export function useConnections() {
     (connection: Connection) => {
       if (!userProfile) return Promise.resolve();
       const other = connection.requesterUid;
-      return run(other, () => respondToConnection(userProfile, connection, false), 'Could not decline the request.', 'Request declined');
+      return run(other, () => respondToConnection(userProfile, connection, false), 'Could not decline the request.', 'Request declined', 'info');
     },
     [run, userProfile],
   );
@@ -125,7 +125,7 @@ export function useConnections() {
             cancelLabel: 'Keep',
             destructive: true,
           }).then((ok) => {
-            if (ok) run(other.uid, () => removeConnection(connection!.id), 'Could not withdraw the request.', 'Request withdrawn');
+            if (ok) run(other.uid, () => removeConnection(connection!.id), 'Could not withdraw the request.', `Request to ${other.displayName} withdrawn`, 'delete');
           });
           break;
         case 'incoming':
@@ -153,7 +153,7 @@ export function useConnections() {
             confirmLabel: 'Remove',
             destructive: true,
           }).then((ok) => {
-            if (ok) run(other.uid, () => removeConnection(connection!.id), 'Could not remove the connection.', 'Connection removed');
+            if (ok) run(other.uid, () => removeConnection(connection!.id), 'Could not remove the connection.', `You and ${other.displayName} are no longer connected`, 'delete');
           });
           break;
         case 'rejected':
@@ -163,7 +163,7 @@ export function useConnections() {
               message: `You declined ${other.displayName}'s request. Clear it so you can connect?`,
               confirmLabel: 'Clear',
             }).then((ok) => {
-              if (ok) run(other.uid, () => removeConnection(connection.id), 'Could not clear the request.');
+              if (ok) run(other.uid, () => removeConnection(connection.id), 'Could not clear the request.', 'Request cleared — you can connect again', 'info');
             });
           } else {
             toast.show(`${other.displayName} declined your connection request`, 'info');

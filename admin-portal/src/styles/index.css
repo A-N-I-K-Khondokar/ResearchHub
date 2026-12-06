@@ -860,3 +860,22 @@ body[data-theme='dark'] .btn-soft-danger:hover:not(:disabled) { background: rgba
 }
 .menu-head { padding: 10px 12px 8px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 4px; }
 .menu-sep { height: 1px; background: var(--border-subtle); margin: 4px 0; }
+
+/* ── Duotone icons ("D · Soft duotone", same language as the mobile app) ──
+   A clean line plus a soft fill inside closed shapes. Neutral icons get the
+   brand-blue fill; icons in a coloured context (buttons, badges, status text,
+   or an explicit color prop) get a tint of their own colour instead.
+   Per-container override: --icon-duo / --icon-duo-opacity. */
+:root { --icon-duo: var(--color-brand); }
+.duo-icon[style*="color"],
+a, .badge, .btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-soft-danger,
+.toast, .bulk-bar, .menu-item.is-danger, .wait, .pending-pill, .stat-icon, .stat-link,
+.chip, .tag, .avatar, .nav-item.is-active, .nav-badge, .count-dot,
+.login-point, .login-primary, .login-brand-mark, .login-alert.is-error {
+  --icon-duo: currentColor;
+}
+.duo-icon .duo-fill {
+  fill: var(--icon-duo, currentColor);
+  fill-opacity: var(--icon-duo-opacity, 0.16);
+}
+body[data-theme="dark"] .duo-icon .duo-fill { fill-opacity: var(--icon-duo-opacity, 0.24); }

@@ -1,7 +1,11 @@
 /**
  * src/constants/icons.ts
  *
- * One icon language for the whole app (lucide-react-native only).
+ * One icon language for the whole app: the duotone set in
+ * src/components/icons ("D · Soft duotone" — clean line + soft fill inside
+ * closed shapes; same set in the admin portal). Always import icons from
+ * '@/components/icons', never from lucide directly; after using a new icon
+ * name run `npm run icons` to regenerate the set.
  *
  * Stroke weights:
  *   - regular   2     every inline / button / header icon (lucide default)
@@ -16,7 +20,7 @@
  *   personalised suggestion      → Sparkles
  *   needs attention              → BellRing
  *
- * No emoji or text glyphs (✓ ★ → 🎉) as icons — use the lucide icon.
+ * No emoji or text glyphs (✓ ★ → 🎉) as icons — use an icon from @/components/icons.
  */
 export const ICON_STROKE = {
   regular: 2,

@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Share } from 'react-native';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Bookmark, BookOpen, Layers, MoreHorizontal, PenLine, Share2, Users } from 'lucide-react-native';
+import { Bookmark, BookOpen, Layers, MoreHorizontal, PenLine, Share2, Users } from '@/components/icons';
 import { CurrentWork } from '../../types';
 import { spacing, radius, typography, fontFamilies } from '../../constants';
 import { card, cardShadow } from '@/constants/cards';
@@ -243,9 +244,9 @@ export const CurrentWorkCard: React.FC<CurrentWorkCardProps> = ({
           {isCollaboration && team.length > 0 ? (
             <View style={styles.teamAvatars} accessibilityLabel={`${team.length} on the team`}>
               {team.slice(0, 3).map((m, i) => (
-                <View key={m.uid} style={[styles.teamAvatar, { marginLeft: i === 0 ? 0 : -8, borderColor: colors.surface }]}>
+                <ProfileLink key={m.uid} uid={m.uid} name={m.displayName} style={[styles.teamAvatar, { marginLeft: i === 0 ? 0 : -8, borderColor: colors.surface }]}>
                   <Avatar name={m.displayName} uri={m.photoURL} size="xs" />
-                </View>
+                </ProfileLink>
               ))}
               {team.length > 3 ? (
                 <Text style={[styles.metaText, { color: colors.textMuted, marginLeft: 4 }]}>+{team.length - 3}</Text>

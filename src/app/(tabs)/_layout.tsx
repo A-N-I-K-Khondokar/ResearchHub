@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { Tabs } from 'expo-router';
-import { Home, Compass, Plus, Bell, User } from 'lucide-react-native';
+import { Home, Compass, Plus, Bell, User } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';

@@ -1,7 +1,7 @@
 /**
  * Home
  *
- *   greeting + composer + two clear actions (Share update / Post collaboration)
+ *   greeting + composer (one way in to share; the centre Share tab offers both kinds of post)
  *   ⚡ Needs your attention — applicants waiting, connection requests, unread
  *   topic chips (your interests first ★) + feed tabs: For you · Latest · Collaborations
  *   one continuous feed with a single "People like you" strip, then "Show more"
@@ -14,7 +14,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { useRouter } from 'expo-router';
-import { Bell, BellRing, BookOpen, CheckCircle2, ChevronRight, Sparkles, UserPlus, Users, X } from 'lucide-react-native';
+import { Bell, BellRing, CheckCircle2, ChevronRight, Sparkles, UserPlus, Users, X } from '@/components/icons';
 import { spacing, radius, typography, fontFamilies } from '../../constants';
 import { cardShadow } from '@/constants/cards';
 import { useTheme } from '@/context/ThemeContext';
@@ -357,24 +357,6 @@ export default function HomeFeedScreen() {
               Share what you're working on…
             </Text>
           </TouchableOpacity>
-          <View style={styles.quickRow}>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: '/(tabs)/share' as any, params: { mode: 'work' } })}
-              style={[styles.quick, { backgroundColor: colors.surfaceSubtle, borderColor: colors.borderSubtle }]}
-              accessibilityRole="button"
-            >
-              <BookOpen size={15} color={colors.textPrimary} />
-              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.quickText, { color: colors.textPrimary }]}>Share update</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: '/(tabs)/share' as any, params: { mode: 'collaboration' } })}
-              style={[styles.quick, { backgroundColor: colors.primaryMuted, borderColor: colors.primaryLight }]}
-              accessibilityRole="button"
-            >
-              <Users size={15} color={colors.primary} />
-              <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.quickText, { color: colors.primary }]}>Post collaboration</Text>
-            </TouchableOpacity>
-          </View>
         </View>
 
         {/* Needs your attention */}
@@ -480,18 +462,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   composerText: { ...typography.bodyCompact, flex: 1 },
-  quickRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  quick: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: spacing.compactButtonHeight,
-    borderRadius: radius.button,
-    borderWidth: 1,
-  },
-  quickText: { ...typography.buttonSmall },
 
   attention: { paddingTop: spacing.md },
   attentionHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, marginBottom: spacing.sm },

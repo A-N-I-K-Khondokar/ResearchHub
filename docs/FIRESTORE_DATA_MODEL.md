@@ -1,6 +1,6 @@
 # Firestore Data Model & Security
 
-CSE Research Hub uses **Firebase Authentication** and **Cloud Firestore** (Spark plan, no Cloud Functions). Every rule below is enforced in [`firestore.rules`](../firestore.rules) and covered by the emulator suite in [`tests/firestore/firestore.rules.test.mjs`](../tests/firestore/firestore.rules.test.mjs) (190 tests).
+CSE Research Hub uses **Firebase Authentication** and **Cloud Firestore** (Spark plan, no Cloud Functions). Every rule below is enforced in [`firestore.rules`](../firestore.rules) and covered by the emulator suite in [`tests/firestore/firestore.rules.test.mjs`](../tests/firestore/firestore.rules.test.mjs) (195 tests).
 
 All timestamps written by clients must equal the server's `request.time` (`serverTimestamp()`); client-generated times are rejected.
 
@@ -118,4 +118,8 @@ An account is an administrator only if `admins/{uid}` exists. That collection ca
 ## Account reset (admin portal)
 
 An administrator can **reset** an account so the person goes through the whole process again (profile form → approval → welcome). In order, the portal removes: their posts and every application to them; their own applications and their place on any team (an admin may only *remove* team entries — `team` must shrink); notifications they received or caused; their connections; saved items; contact card; and finally `users/{uid}`, `public_profiles/{uid}` and `admin_email_outbox/{uid}` (the outbox record must go, or re-applying is blocked by the create rule's `!exists`). Admins still **cannot read connections** (privacy, TEST-114): the reset deletes every possible pair id blind (deterministic, sorted `uidA_uidB`). The Firebase Auth sign-in is kept, since deleting Auth users needs the Admin SDK (no Cloud Functions on Spark). Covered by TEST-186 to TEST-190.
+
+## `users/{uid}/showcase/{itemId}`
+
+`title, type (paper | preprint | project | thesis | poster | other), venue, year, url, description, createdAt, updatedAt`. Papers and projects a researcher adds by hand to highlight on their profile ("Featured work"). **Readable by every approved researcher**; only the approved owner creates or edits (link must be `http(s)://`, year 1990–2100, `createdAt` can never change); the owner or an admin may delete (account reset clears it). Covered by TEST-191 to TEST-195.
 

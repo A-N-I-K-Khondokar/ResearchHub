@@ -14,7 +14,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { GraduationCap } from 'lucide-react-native';
+import { GraduationCap } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamilies, radius, spacing, typography } from '@/constants';

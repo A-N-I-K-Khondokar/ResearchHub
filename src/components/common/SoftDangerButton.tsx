@@ -11,7 +11,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Trash2 } from 'lucide-react-native';
+import { Trash2 } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamilies, radius, spacing, typography } from '@/constants';
 

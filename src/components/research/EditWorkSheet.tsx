@@ -20,10 +20,10 @@ import {
   View,
 } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Pencil, Plus, X } from 'lucide-react-native';
+import { Pencil, Plus, X } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { TextField } from '@/components/common/TextField';
-import { useToast } from '@/context/ToastContext';
+import { useToast, ToastOutlet } from '@/context/ToastContext';
 import { Button } from '@/components/common/Button';
 import { updateResearchWork } from '@/services/research.service';
 import { formatResearchTag } from '@/utils/researchWork';
@@ -320,6 +320,7 @@ export const EditWorkSheet: React.FC<EditWorkSheetProps> = ({ work, visible, onC
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      <ToastOutlet />
     </Modal>
   );
 };

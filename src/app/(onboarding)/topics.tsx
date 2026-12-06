@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Check } from 'lucide-react-native';
+import { ArrowRight, Check } from '@/components/icons';
 import { Button } from '@/components/common/Button';
 import { TopicIcon } from '@/components/common/TopicIcon';
 import { OnboardingScaffold } from '@/components/onboarding/OnboardingScaffold';

@@ -4,7 +4,7 @@ import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { Link, Stack } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamilies, radius, spacing, floatingButtonTokens, typography } from '@/constants';
-import { FileQuestion, ArrowLeft } from 'lucide-react-native';
+import { FileQuestion, ArrowLeft } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 
 export default function NotFoundScreen() {

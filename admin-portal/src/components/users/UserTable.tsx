@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, CheckCircle, XCircle, ShieldAlert, RotateCcw, Users, SearchX, Eraser } from 'lucide-react';
+import { Search, CheckCircle, XCircle, ShieldAlert, RotateCcw, Users, SearchX, Eraser } from '../icons';
 import { Badge } from '../common/Badge';
 import { Avatar } from '../common/Avatar';
 import { RelativeTime } from '../common/RelativeTime';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Menu, CheckCheck, Trash2, ChevronRight, ChevronDown, Clock, LogOut, Moon, Sun } from 'lucide-react';
+import { Bell, Menu, CheckCheck, Trash2, ChevronRight, ChevronDown, Clock, LogOut, Moon, Sun } from '../icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../common/Avatar';

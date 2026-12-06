@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Clock, XCircle, AlertOctagon } from 'lucide-react';
+import { CheckCircle2, Clock, XCircle, AlertOctagon } from '../icons';
 import type { ApprovalStatus } from '../../types/user.types';
 
 interface BadgeProps {

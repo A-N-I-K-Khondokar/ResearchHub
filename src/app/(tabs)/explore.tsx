@@ -12,8 +12,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { useOpenProfile } from '@/hooks/useOpenProfile';
 import { useRouter } from 'expo-router';
-import { Clock, Hash, Sparkles, UserPlus, Users } from 'lucide-react-native';
+import { Clock, Hash, Sparkles, UserPlus, Users } from '@/components/icons';
 import { spacing, typography } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -131,7 +132,7 @@ export default function ExploreScreen() {
     router.push({ pathname: '/(explore)/search' as any, params: category ? { category } : {} });
   const openTopic = (name: string) =>
     router.push({ pathname: '/(explore)/topic-researchers' as any, params: { topic: name } });
-  const openPerson = (uid: string) => router.push(`/(profile)/${uid}` as any);
+  const openPerson = useOpenProfile();
   const openWork = (id: string) => router.push(`/(research)/${id}` as any);
   const connect = (uid: string) => {
     const profile = directory.profileByUid.get(uid);

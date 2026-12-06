@@ -46,6 +46,9 @@ A research discovery and researcher networking platform for the CSE department: 
 | Share Current Work (publish, delete; drafts supported by the model) | ✅ Live |
 | Explore, keyword search, topic pages ("Who's working on this?") | ✅ Live |
 | Researcher profiles (privacy-safe, no email / student ID) | ✅ Live |
+| **Showcase / Featured work**: researchers add papers, preprints, projects, theses or posters with a link; shown first on their profile to every approved researcher | ✅ Live |
+| **Recent work** on profiles: activity summary, latest post, short timeline | ✅ Live |
+| Collaboration applicants: profile **match %** with "Why this score", recent-work filters, best match on top (Manage sheet + Notifications) | ✅ Live |
 | Connections: send, withdraw, accept, decline, remove | ✅ Live |
 | In-app notifications with unread badge | ✅ Live |
 | Saved Items (bookmarks) | ✅ Live |
@@ -151,3 +154,22 @@ First-time setup (already done for this project):
 ## 8. Project history
 
 Daily development logs are in `Activity/`. Stage-by-stage backend work (Weeks 10–14) is summarised in this guide; rules backups taken before each production deployment are in `backups/`.
+
+## Showcase — how researchers use it
+
+**What it is.** Showcase is a researcher's hand-picked list of their best and most recent work: papers, preprints, projects, theses and posters, each with a link. It appears as **Featured work** at the top of their profile, above *Recent work*, so anyone considering a collaboration sees what they have actually done.
+
+**Who sees it.** Every approved researcher on the platform. Contact details stay private to connections.
+
+**How to add an item.** Profile tab → **Showcase** → **Add** (or the profile-strength checklist item *Showcase a paper or project*, or *Get started → Showcase a paper or project* in the welcome after approval).
+
+| Field | Notes |
+|---|---|
+| Type | Paper (journal / conference), Preprint (e.g. arXiv), Project (software, dataset, prototype), Thesis, Poster (or talk), Other |
+| Title | Required, up to 200 characters |
+| Link | DOI, arXiv, PDF, GitHub or demo. A bare DOI (`10.1145/…`) or `doi.org/…` becomes a full link; only `http(s)` links are accepted |
+| Venue / Year | Optional. Items are ordered newest year first |
+| Short description | Optional, one or two lines on what you did |
+
+Tap an item to edit or remove it. Up to 20 items; the first three show on the profile with *Show all*. The **?** next to *Showcase* opens an in-app guide (*What is Showcase?*). Data model: `users/{uid}/showcase/{id}`, see `FIRESTORE_DATA_MODEL.md`.
+

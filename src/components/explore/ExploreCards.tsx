@@ -11,8 +11,9 @@
 
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Check, ChevronRight, Clock, FileText, Layers, Star, UserPlus, Users } from 'lucide-react-native';
+import { Check, ChevronRight, Clock, FileText, Layers, Star, UserPlus, Users } from '@/components/icons';
 import { card, cardShadow } from '@/constants/cards';
 import { StatusChip } from '@/components/common/StatusChip';
 import { TopicIcon } from '@/components/common/TopicIcon';
@@ -96,12 +97,12 @@ export const CollabCard: React.FC<{
         {work.title}
       </Text>
 
-      <View style={styles.authorLine}>
+      <ProfileLink uid={work.userId} name={work.authorName} style={styles.authorLine}>
         <Avatar name={work.authorName} uri={work.authorPhotoURL ?? null} size="xs" />
         <Text style={[styles.caption, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
           {work.authorName}
         </Text>
-      </View>
+      </ProfileLink>
 
       <View style={styles.roles}>
         {(work.lookingFor ?? []).slice(0, 3).map((role) => (
@@ -129,9 +130,9 @@ export const CollabCard: React.FC<{
         <View style={styles.teamLine}>
           <View style={styles.stack}>
             {team.slice(0, 3).map((m, i) => (
-              <View key={m.uid} style={[styles.stackItem, i > 0 && { marginLeft: -8 }, { borderColor: colors.surface }]}>
+              <ProfileLink key={m.uid} uid={m.uid} name={m.displayName} style={[styles.stackItem, i > 0 && { marginLeft: -8 }, { borderColor: colors.surface }]}>
                 <Avatar name={m.displayName} uri={m.photoURL} size="xs" />
-              </View>
+              </ProfileLink>
             ))}
           </View>
           <Text style={[styles.micro, { color: colors.textMuted }]} numberOfLines={1}>

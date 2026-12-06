@@ -5,7 +5,7 @@
  * public profile and onboarding so each service always looks the same.
  */
 
-import { ExternalLink, FlaskConical, Github, Globe, GraduationCap, Linkedin, type LucideIcon } from 'lucide-react-native';
+import { ExternalLink, FlaskConical, Github, Globe, GraduationCap, Linkedin, type LucideIcon } from '@/components/icons';
 
 const MAP: Record<string, LucideIcon> = {
   googleScholar: GraduationCap,

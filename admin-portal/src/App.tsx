@@ -21,7 +21,7 @@ import {
   type AcademicCorrection
 } from './services/admin.service';
 import type { UserProfile } from './types/user.types';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from './components/icons';
 
 const AdminPortalContent: React.FC = () => {
   const { user, adminRecord, loading } = useAuth();

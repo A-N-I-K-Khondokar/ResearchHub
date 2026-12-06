@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Clock, CheckCircle2, XCircle, AlertOctagon, RefreshCw, ArrowRight, Globe, Wrench } from 'lucide-react';
+import { Users, Clock, CheckCircle2, XCircle, AlertOctagon, RefreshCw, ArrowRight, Globe, Wrench } from '../components/icons';
 import { StatCard } from '../components/dashboard/StatCard';
 import { RecentActivity } from '../components/dashboard/RecentActivity';
 import { Button } from '../components/common/Button';

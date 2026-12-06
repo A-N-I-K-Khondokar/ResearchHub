@@ -21,6 +21,7 @@ import {
   Linking,
   RefreshControl,
 } from 'react-native';
+import { ProfileLink } from '@/components/common/ProfileLink';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -43,11 +44,12 @@ import {
   Share2,
   UserPlus,
   Users,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { spacing, radius, typography, fontFamilies, shadows } from '../../constants';
 import { cardShadow } from '@/constants/cards';
 import { collabStateIcon } from '@/components/common/collabStateIcon';
+import { useApplicantInsights } from '@/hooks/useApplicantInsights';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -81,6 +83,9 @@ import { tagMatchKey } from '@/utils/researchWork';
 import { TOPIC_TAXONOMY } from '@/utils/search';
 import { useSavedItems } from '@/hooks/useSavedItems';
 import { confirmAction } from '@/utils/dialogs';
+
+const NO_APPLICANTS: CollabRequest[] = [];
+const NO_POSTS: ResearchWork[] = [];
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'removed' | 'error';
 
@@ -201,6 +206,13 @@ export default function ResearchDetailScreen() {
   const myUid = firebaseUser?.uid ?? '';
   const isOwner = Boolean(work && myUid && work.authorUid === myUid);
   const isCollabPost = work?.postType === 'collaboration';
+  // Author only: analyse each applicant's profile against this post (rule-based, on device).
+  const insightPosts = React.useMemo(() => (isOwner && isCollabPost && work ? [work] : NO_POSTS), [isOwner, isCollabPost, work]);
+  const applicantInsights = useApplicantInsights(
+    insightPosts,
+    isOwner ? applicants : NO_APPLICANTS,
+    directory.currentWorks,
+  );
   const onTeam = Boolean(work && !isOwner && work.team.some((m) => m.uid === myUid));
   const needsMyCard = Boolean(isCollabPost && (onTeam || (isOwner && (work?.team.length ?? 0) > 0)));
   const pendingCount = applicants.filter((a) => a.status === 'pending').length;
@@ -263,7 +275,7 @@ export default function ResearchDetailScreen() {
     if (!userProfile) return 'Your profile is still loading. Please try again.';
     try {
       await removeTeamMember(userProfile, request, message);
-      toast.show(`${request.applicant.displayName.split(' ')[0]} was removed from the team`, 'info');
+      toast.show(`${request.applicant.displayName} was notified with your message.`, 'delete', { title: 'Removed from the team' });
       return null;
     } catch (err: any) {
       console.error('[ResearchDetail] remove member failed:', err);
@@ -318,7 +330,7 @@ export default function ResearchDetailScreen() {
     try {
       await publishDraft(work.id);
       setWork({ ...work, status: 'published' });
-      toast.show(isCollabPost ? 'Collaboration request published' : 'Update published');
+      toast.show('Visible to all approved CSE researchers.', 'success', { title: isCollabPost ? 'Collaboration request published' : 'Update published' });
     } catch {
       toast.show('Could not publish. Please try again.', 'error');
     }
@@ -338,7 +350,7 @@ export default function ResearchDetailScreen() {
     try {
       await deleteResearchWork(work.id);
       setManageOpen(false);
-      toast.show(isCollabPost ? 'Collaboration post deleted' : 'Research work deleted', 'info');
+      toast.show(`"${work.title}" was permanently removed.`, 'delete', { title: isCollabPost ? 'Collaboration post deleted' : 'Research work deleted' });
       router.back();
     } catch {
       setIsDeleting(false);
@@ -882,7 +894,12 @@ export default function ResearchDetailScreen() {
 
                       {teamOpen ? (
                         <View style={styles.teamList}>
-                          <View style={styles.memberRow}>
+                          <TouchableOpacity
+                            onPress={() => openProfile(work.authorUid)}
+                            style={styles.memberRow}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${work.authorName}, lead`}
+                          >
                             <Avatar name={work.authorName} uri={work.authorPhotoURL} size="sm" />
                             <Text style={[styles.memberName, { color: colors.textPrimary }]} numberOfLines={1}>{work.authorName}</Text>
                             <View style={[styles.rolePill, { backgroundColor: colors.surfaceSubtle }]}>
@@ -899,7 +916,7 @@ export default function ResearchDetailScreen() {
                                 <MessageCircle size={15} color={colors.primary} />
                               </TouchableOpacity>
                             ) : null}
-                          </View>
+                          </TouchableOpacity>
                           {work.team.map((m) => (
                             <TouchableOpacity
                               key={m.uid}
@@ -1033,12 +1050,12 @@ export default function ResearchDetailScreen() {
                       <Text style={[styles.moreTitle, { color: colors.textPrimary }]} numberOfLines={2}>
                         {w.title}
                       </Text>
-                      <View style={styles.moreMeta}>
+                      <ProfileLink uid={w.authorUid} name={w.authorName} style={styles.moreMeta}>
                         <Avatar name={w.authorName} uri={w.authorPhotoURL} size="xs" />
                         <Text maxFontSizeMultiplier={COMPACT_FONT_SCALE} style={[styles.moreMetaText, { color: colors.textMuted }]} numberOfLines={1}>
                           {w.authorName} · {w.stage}
                         </Text>
-                      </View>
+                      </ProfileLink>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
@@ -1061,6 +1078,7 @@ export default function ResearchDetailScreen() {
             onToggleOpen={handleToggleOpen}
             onRespond={handleRespond}
             onRemoveMember={handleRemoveMember}
+            insights={applicantInsights}
             onDelete={handleDelete}
           />
         </>

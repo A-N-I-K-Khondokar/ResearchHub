@@ -38,6 +38,7 @@
 1. Open a research card → full details, stage, tags, external link; **bookmark** it.
 2. Tap the author → researcher profile (interests, current work, links). Point out: **no email or student ID** is visible anywhere — the directory is a sanitised copy.
 3. Profile → **Library → Saved Items** shows the bookmark.
+4. Point to **Featured work** (Showcase) at the top of a profile: papers / projects with links the researcher added. On your own Profile → **Showcase** → **?** explains it; **Add** a paper with a DOI to show how quick it is.
 
 ## 5. CONNECT (2 min) — *phone + browser as Tahsin*
 

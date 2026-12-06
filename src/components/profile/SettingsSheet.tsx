@@ -10,9 +10,10 @@
 
 import React from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ToastOutlet } from '@/context/ToastContext';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import Constants from 'expo-constants';
-import { ChevronRight, IdCard, Info, LogOut, Mail, Moon, Pencil, ShieldCheck, Smartphone, Sun, X } from 'lucide-react-native';
+import { ChevronRight, IdCard, Info, LogOut, Mail, Moon, Pencil, ShieldCheck, Smartphone, Sun, X } from '@/components/icons';
 import { useTheme, type ThemeMode } from '@/context/ThemeContext';
 import { fontFamilies, radius, shadows, spacing, typography } from '@/constants';
 
@@ -179,6 +180,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           </ScrollView>
         </View>
       </View>
+      <ToastOutlet />
     </Modal>
   );
 };

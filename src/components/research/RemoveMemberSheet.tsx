@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { AlertCircle, Info } from 'lucide-react-native';
+import { AlertCircle, Info } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';

@@ -5,7 +5,7 @@
  * team" button never shows the "add person" glyph.
  */
 
-import { CheckCircle2, Clock, Settings2, UserCheck, UserPlus, XCircle, type LucideIcon } from 'lucide-react-native';
+import { CheckCircle2, Clock, Settings2, UserCheck, UserPlus, XCircle, type LucideIcon } from '@/components/icons';
 import type { CollaborateState } from '@/hooks/useCollaborate';
 
 const MAP: Record<CollaborateState, LucideIcon> = {

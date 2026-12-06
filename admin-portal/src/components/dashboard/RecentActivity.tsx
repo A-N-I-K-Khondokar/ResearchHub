@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, UserPlus } from 'lucide-react';
+import { ArrowRight, UserPlus } from '../icons';
 import { Badge } from '../common/Badge';
 import { Avatar } from '../common/Avatar';
 import { RelativeTime } from '../common/RelativeTime';

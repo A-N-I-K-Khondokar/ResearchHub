@@ -29,9 +29,9 @@ import {
   UserPlus,
   X,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
-import { useToast } from '@/context/ToastContext';
+import { useToast, ToastOutlet } from '@/context/ToastContext';
 import { getContactCard } from '@/services/collab.service';
 import { getPublicProfile } from '@/services/user.service';
 import { useConnections } from '@/hooks/useConnections';
@@ -110,6 +110,7 @@ export async function copyContact(text: string, onCopied: (value: string) => voi
 export const ContactSheet: React.FC<ContactSheetProps> = ({ person, onClose, onViewProfile }) => (
   <Modal visible={Boolean(person)} animationType="slide" transparent onRequestClose={onClose}>
     {person ? <SheetContent person={person} onClose={onClose} onViewProfile={onViewProfile} /> : null}
+    <ToastOutlet />
   </Modal>
 );
 
@@ -209,9 +210,30 @@ const SheetContent: React.FC<{
 
         {/* Header */}
         <View style={styles.header}>
-          <Avatar name={person.displayName} uri={person.photoURL} size="md" />
+          <TouchableOpacity
+            disabled={!onViewProfile}
+            onPress={() => {
+              onClose();
+              onViewProfile?.(person.uid);
+            }}
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${person.displayName}'s profile`}
+          >
+            <Avatar name={person.displayName} uri={person.photoURL} size="md" />
+          </TouchableOpacity>
           <View style={styles.headerText}>
-            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text
+              style={[styles.title, { color: colors.textPrimary }]}
+              numberOfLines={1}
+              onPress={
+                onViewProfile
+                  ? () => {
+                      onClose();
+                      onViewProfile(person.uid);
+                    }
+                  : undefined
+              }
+            >
               {person.displayName}
             </Text>
             <View style={styles.subRow}>

@@ -35,10 +35,13 @@ import {
   Circle,
   Pencil,
   Plus,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { spacing, radius, typography, fontFamilies, floatingButtonTokens } from '@/constants';
 import { cardShadow } from '@/constants/cards';
 import { linkIconFor } from '@/components/common/linkIcon';
+import { ShowcaseEditorSheet, ShowcaseSection } from '@/components/profile/Showcase';
+import { addShowcaseItem, deleteShowcaseItem, subscribeShowcase, updateShowcaseItem } from '@/services/showcase.service';
+import type { ShowcaseItem } from '@/utils/showcase';
 import { ICON_STROKE } from '@/constants/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { TextField } from '@/components/common/TextField';
@@ -60,7 +63,7 @@ import { useCollab } from '@/context/CollabContext';
 import { useConnections } from '@/hooks/useConnections';
 import { useSavedItems } from '@/hooks/useSavedItems';
 import { confirmAction } from '@/utils/dialogs';
-import { useToast } from '@/context/ToastContext';
+import { useToast, ToastOutlet } from '@/context/ToastContext';
 import { SkeletonList } from '@/components/feedback/Skeleton';
 import { useContactCard } from '@/context/ContactCardContext';
 import { TOPIC_TAXONOMY } from '@/utils/search';
@@ -100,6 +103,14 @@ export default function ProfileTab() {
 
   const [isSettingsModalVisible, setIsSettingsModalVisible] = useState(false);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+
+  // Showcase: my hand-picked papers / projects (shown at the top of my profile)
+  const [showcase, setShowcase] = useState<ShowcaseItem[]>([]);
+  const [showcaseEditor, setShowcaseEditor] = useState<{ open: boolean; item: ShowcaseItem | null }>({ open: false, item: null });
+  useEffect(() => {
+    if (!firebaseUser?.uid) return;
+    return subscribeShowcase(firebaseUser.uid, setShowcase, () => setShowcase([]));
+  }, [firebaseUser?.uid]);
 
   // Profile data — authoritative Firestore profile (users/{uid}) via AuthContext
   const profileName = userProfile?.displayName || 'CSE Researcher';
@@ -183,6 +194,7 @@ export default function ProfileTab() {
     if (!editParam || !userProfile) return;
     if (editParam === 'contact') openContactEditor();
     else if (editParam === 'profile') handleOpenEditModal();
+    else if (editParam === 'showcase') setShowcaseEditor({ open: true, item: null });
     else return;
     router.setParams({ edit: '' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,6 +306,7 @@ export default function ProfileTab() {
     { label: 'Add at least 3 research interests', done: researchInterests.length >= 3, fix: handleOpenEditModal },
     { label: 'Add an academic link', done: Object.values(userProfile?.socialLinks ?? {}).some(Boolean), fix: handleOpenEditModal },
     { label: 'Share your current work', done: myWorks.length > 0, fix: () => router.push('/(tabs)/share' as any) },
+    { label: 'Showcase a paper or project', done: showcase.length > 0, fix: () => setShowcaseEditor({ open: true, item: null }) },
     { label: 'Add a contact card so collaborators can reach you', done: hasMyCard !== false, fix: openContactEditor },
   ];
   const completeness = Math.round((completenessChecks.filter((c) => c.done).length / completenessChecks.length) * 100);
@@ -301,6 +314,7 @@ export default function ProfileTab() {
 
   // Activity / About tabs
   const [profileTab, setProfileTab] = useState<'activity' | 'about'>('activity');
+
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('posts');
   const [showChecklist, setShowChecklist] = useState(false);
   const showActivity = (f: ActivityFilter) => {
@@ -445,6 +459,16 @@ export default function ProfileTab() {
             ) : null}
           </View>
         ) : null}
+
+        {/* Showcase */}
+        <View style={{ marginTop: spacing.lg }}>
+          <ShowcaseSection
+            items={showcase}
+            editable
+            onAdd={() => setShowcaseEditor({ open: true, item: null })}
+            onEdit={(item) => setShowcaseEditor({ open: true, item })}
+          />
+        </View>
 
         {/* Activity | About */}
         <View style={[styles.tabs, { backgroundColor: colors.surfaceSubtle, borderColor: colors.borderSubtle }]} accessibilityRole="tablist">
@@ -640,6 +664,33 @@ export default function ProfileTab() {
         )}
       </ScrollView>
 
+      <ShowcaseEditorSheet
+        visible={showcaseEditor.open}
+        item={showcaseEditor.item}
+        onClose={() => setShowcaseEditor({ open: false, item: null })}
+        onSave={async (input) => {
+          if (!firebaseUser?.uid) return;
+          try {
+            if (showcaseEditor.item) await updateShowcaseItem(firebaseUser.uid, showcaseEditor.item, input);
+            else await addShowcaseItem(firebaseUser.uid, input);
+            toast.show(showcaseEditor.item ? 'Showcase updated' : 'Added to your showcase', 'success');
+          } catch (err) {
+            // Shown inside the editor sheet (a toast would be hidden behind it)
+            console.error('[Profile] showcase save failed:', err);
+            throw err;
+          }
+        }}
+        onDelete={
+          showcaseEditor.item
+            ? async () => {
+                if (!firebaseUser?.uid || !showcaseEditor.item) return;
+                await deleteShowcaseItem(firebaseUser.uid, showcaseEditor.item.id);
+                toast.show('Removed from your showcase', 'delete');
+              }
+            : undefined
+        }
+      />
+
       {/* Settings (bottom sheet) */}
       <SettingsSheet
         visible={isSettingsModalVisible}
@@ -808,6 +859,7 @@ export default function ProfileTab() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <ToastOutlet />
       </Modal>
     </View>
   );

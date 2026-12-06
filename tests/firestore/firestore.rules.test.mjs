@@ -39,6 +39,7 @@ import { buildPendingProfileDocuments, buildResubmissionUpdate } from '../../src
 import { buildPublicProfile as buildOwnerPublicProfile } from '../../src/utils/publicProfile.ts';
 import { buildPublicProfile as buildAdminPublicProfile } from '../../admin-portal/src/utils/publicProfile.ts';
 import { buildResearchWorkDocument, buildResearchWorkUpdate } from '../../src/utils/researchWork.ts';
+import { buildShowcaseDoc } from '../../src/utils/showcase.ts';
 import {
   collabRequestId,
   buildCollabRequest,
@@ -2078,7 +2079,7 @@ describe('Firestore Security Rules Suite — CSE Research Hub', () => {
   });
 
   // -------------------------------------------------------------------------
-  // 15. Tier 1 collaboration workflow + account reset (TEST-157 to TEST-190)
+  // 15. Tier 1 collaboration workflow, account reset, showcase (TEST-157 to TEST-195)
   // -------------------------------------------------------------------------
   describe('15. Collaboration Requests, Teams and Contact Cards', () => {
     const LENA_UID = 'user_lena_approved';
@@ -2409,6 +2410,46 @@ describe('Firestore Security Rules Suite — CSE Research Hub', () => {
       fresh.set(doc(mdb, 'users', MAX_UID), profile);
       fresh.set(doc(mdb, 'admin_email_outbox', MAX_UID), outbox);
       await assertSucceeds(fresh.commit());
+    });
+
+    // ---- Showcase: researchers' own papers / projects (TEST-191 to TEST-195) ----
+    const SHOW = { title: 'Bangla OCR baseline', type: 'paper', venue: 'ICDAR 2025', year: '2025', url: 'https://doi.org/10.1/abc', description: 'Baseline CRNN.' };
+    const showDoc = (over = {}) => ({ ...buildShowcaseDoc(SHOW, serverTimestamp()), ...over });
+
+    it('TEST-191: Owner adds a showcase item → ALLOW; any approved researcher can read it → ALLOW', async () => {
+      await assertSucceeds(setDoc(doc(lenaDb(), 'users', LENA_UID, 'showcase', 'p1'), showDoc()));
+      const list = await assertSucceeds(getDocs(collection(maxDb(), 'users', LENA_UID, 'showcase')));
+      assert.equal(list.size, 1);
+      await assertFails(getDocs(collection(testEnv.unauthenticatedContext().firestore(), 'users', LENA_UID, 'showcase')));
+    });
+
+    it('TEST-192: Writing into someone else\'s showcase → DENY', async () => {
+      await assertFails(setDoc(doc(maxDb(), 'users', LENA_UID, 'showcase', 'p1'), showDoc()));
+    });
+
+    it('TEST-193: Invalid items (type, link scheme, year, extra field, missing title) → DENY', async () => {
+      const db = lenaDb();
+      await assertFails(setDoc(doc(db, 'users', LENA_UID, 'showcase', 'a'), showDoc({ type: 'award' })));
+      await assertFails(setDoc(doc(db, 'users', LENA_UID, 'showcase', 'b'), showDoc({ url: 'javascript:alert(1)' })));
+      await assertFails(setDoc(doc(db, 'users', LENA_UID, 'showcase', 'c'), showDoc({ year: 1800 })));
+      await assertFails(setDoc(doc(db, 'users', LENA_UID, 'showcase', 'd'), showDoc({ views: 999 })));
+      await assertFails(setDoc(doc(db, 'users', LENA_UID, 'showcase', 'e'), showDoc({ title: '' })));
+    });
+
+    it('TEST-194: Owner edits an item keeping createdAt → ALLOW; rewriting createdAt → DENY', async () => {
+      const ref = doc(lenaDb(), 'users', LENA_UID, 'showcase', 'p1');
+      await assertSucceeds(setDoc(ref, showDoc()));
+      const created = (await getDoc(ref)).data().createdAt;
+      await assertSucceeds(setDoc(ref, buildShowcaseDoc({ ...SHOW, title: 'Bangla OCR v2' }, serverTimestamp(), created)));
+      await assertFails(setDoc(ref, buildShowcaseDoc({ ...SHOW, title: 'Bangla OCR v3' }, serverTimestamp(), Timestamp.fromMillis(0))));
+    });
+
+    it('TEST-195: Owner or admin deletes an item → ALLOW; another researcher → DENY', async () => {
+      await assertSucceeds(setDoc(doc(lenaDb(), 'users', LENA_UID, 'showcase', 'p1'), showDoc()));
+      await assertSucceeds(setDoc(doc(lenaDb(), 'users', LENA_UID, 'showcase', 'p2'), showDoc()));
+      await assertFails(deleteDoc(doc(maxDb(), 'users', LENA_UID, 'showcase', 'p1')));
+      await assertSucceeds(deleteDoc(doc(lenaDb(), 'users', LENA_UID, 'showcase', 'p1')));
+      await assertSucceeds(deleteDoc(doc(ctx(ADMIN_UID, ADMIN_EMAIL), 'users', LENA_UID, 'showcase', 'p2')));
     });
 
     // Mirrors research.service updateResearchWork() / updateResearchStage().

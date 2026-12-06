@@ -5,7 +5,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, CheckCircle2, IdCard, Lock, Pencil, Users } from 'lucide-react-native';
+import { ArrowRight, CheckCircle2, IdCard, Lock, Pencil, Users } from '@/components/icons';
 import { Button } from '@/components/common/Button';
 import { OnboardingScaffold } from '@/components/onboarding/OnboardingScaffold';
 import { useContactCard } from '@/context/ContactCardContext';

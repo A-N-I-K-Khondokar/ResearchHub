@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Search } from 'lucide-react-native';
+import { Search } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { spacing, radius, typography } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';

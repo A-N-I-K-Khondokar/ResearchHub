@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BookOpen, ChevronRight, Home, Users, UserPlus, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Home, Sparkles, Users, UserPlus, type LucideIcon } from '@/components/icons';
 import { Button } from '@/components/common/Button';
 import { OnboardingScaffold } from '@/components/onboarding/OnboardingScaffold';
 import { useTheme } from '@/context/ThemeContext';
@@ -19,6 +19,7 @@ const CHOICES: Choice[] = [
   { key: 'share', icon: BookOpen, title: 'Share what you’re working on', text: 'Post your current research or ask for collaborators.', next: { pathname: '/(tabs)/share' } },
   { key: 'collabs', icon: Users, title: 'Browse open collaborations', text: 'Find projects that need your skills and apply.', next: { pathname: '/(explore)/search', params: { category: 'collaborations' } } },
   { key: 'people', icon: UserPlus, title: 'Find people with your interests', text: 'Discover researchers and connect.', next: { pathname: '/(tabs)/explore' } },
+  { key: 'showcase', icon: Sparkles, title: 'Showcase a paper or project', text: 'Add your best recent work with its link to your profile.', next: { pathname: '/(tabs)/profile', params: { edit: 'showcase' } } },
 ];
 
 export default function OnboardingStart() {

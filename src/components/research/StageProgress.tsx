@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { RESEARCH_STAGE_IDS, type ResearchStage } from '@/types/research.types';
 import { fontFamilies, radius, spacing, typography } from '@/constants';

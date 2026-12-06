@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { useRouter } from 'expo-router';
-import { Mail, ArrowLeft, KeyRound } from 'lucide-react-native';
+import { Mail, ArrowLeft, KeyRound } from '@/components/icons';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenContainer, Button, AuthInput } from '@/components';
 import { radius, spacing, typography } from '@/constants';

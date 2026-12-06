@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft } from '@/components/icons';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
 import { spacing, typography } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';

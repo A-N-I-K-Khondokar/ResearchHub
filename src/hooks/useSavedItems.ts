@@ -55,7 +55,7 @@ export function useSavedItems() {
       if (!uid) return false;
       try {
         await unsaveWork(uid, workId);
-        if (!options?.silent) toast.show('Removed from Saved Items', 'info');
+        if (!options?.silent) toast.show('Removed from Saved Items', 'delete');
         return true;
       } catch {
         toast.show('Could not remove this saved item', 'error');

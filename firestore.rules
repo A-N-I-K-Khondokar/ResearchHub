@@ -1244,6 +1244,36 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Rules: Showcase (/users/{uid}/showcase/{itemId})
+    // ===============================================================
+    //
+    // Researchers showcase their own papers / projects with a link. Visible to
+    // every approved researcher (contact details stay connection-only elsewhere).
+    // Only the (approved) owner writes; admins may delete (account reset).
+    function isValidShowcaseItem(d) {
+      return d.keys().hasOnly(['title', 'type', 'venue', 'year', 'url', 'description', 'createdAt', 'updatedAt']) &&
+        d.keys().hasAll(['title', 'type', 'venue', 'year', 'url', 'description', 'createdAt', 'updatedAt']) &&
+        isValidString(d.title, 1, 200) &&
+        d.type in ['paper', 'preprint', 'project', 'thesis', 'poster', 'other'] &&
+        (d.venue == null || isValidString(d.venue, 1, 150)) &&
+        (d.year == null || (d.year is int && d.year >= 1990 && d.year <= 2100)) &&
+        (d.url == null || (isValidString(d.url, 8, 500) && d.url.matches('^https?://.+'))) &&
+        (d.description == null || isValidString(d.description, 1, 500)) &&
+        d.updatedAt == request.time;
+    }
+
+    match /users/{userId}/showcase/{itemId} {
+      allow read: if isApprovedUser() || isAdmin();
+      allow create: if isOwner(userId) && isApprovedUser() &&
+        isValidShowcaseItem(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId) && isApprovedUser() &&
+        isValidShowcaseItem(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ===============================================================
     // Default Deny Rule
     // ===============================================================
     // Deny read and write access to all other paths by default.

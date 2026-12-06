@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { AuthBackground } from '@/components/auth/AuthBackground';
 import { useRouter } from 'expo-router';
-import { GraduationCap, Loader2 } from 'lucide-react-native';
+import { GraduationCap, Loader2 } from '@/components/icons';
 import { ScreenContainer, Button } from '@/components';
 import { radius, spacing, typography, shadows } from '@/constants';
 import { useTheme } from '@/context/ThemeContext';

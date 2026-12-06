@@ -13,7 +13,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { AlertTriangle, Info, LogOut, Trash2 } from 'lucide-react-native';
+import { AlertTriangle, Info, LogOut, Trash2 } from '@/components/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { registerDialogHandler, type ActionOption, type ConfirmOptions } from '@/utils/dialogs';
 import { fontFamilies, radius, shadows, spacing, typography } from '@/constants';

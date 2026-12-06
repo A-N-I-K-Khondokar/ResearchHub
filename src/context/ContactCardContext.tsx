@@ -24,11 +24,11 @@ import {
   View,
 } from 'react-native';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { Check, ExternalLink, IdCard, Link2, Mail, MessageCircle, Pencil, Phone, Send, X } from 'lucide-react-native';
+import { Check, ExternalLink, IdCard, Link2, Mail, MessageCircle, Pencil, Phone, Send, X } from '@/components/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { FieldFrame } from '@/components/common/TextField';
-import { useToast } from '@/context/ToastContext';
+import { useToast, ToastOutlet } from '@/context/ToastContext';
 import { getContactCard, saveContactCard } from '@/services/collab.service';
 import {
   CONTACT_METHODS,
@@ -160,7 +160,7 @@ export const ContactCardProvider: React.FC<{ children: React.ReactNode }> = ({ c
       await saveContactCard(userProfile, false, null);
       setMyCard({ uid: userProfile.uid, email: null, preferredContact: null, updatedAt: myCard?.updatedAt as any });
       setVisible(false);
-      toast.show('Contact card removed', 'info');
+      toast.show('Connections and teammates no longer see how to reach you.', 'delete', { title: 'Contact card removed' });
     } catch {
       toast.show('Could not remove your contact card', 'error');
     } finally {
@@ -328,6 +328,7 @@ export const ContactCardProvider: React.FC<{ children: React.ReactNode }> = ({ c
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <ToastOutlet />
       </Modal>
     </ContactCardContext.Provider>
   );

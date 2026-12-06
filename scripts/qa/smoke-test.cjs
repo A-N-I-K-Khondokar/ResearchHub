@@ -311,12 +311,31 @@ const participant = (p) => ({ uid: p.uid, displayName: p.displayName, photoURL: 
   check('Team: member sees "removed" with the reason', removedReq.data?.status === 'removed' && removedReq.data?.removalMessage === reason);
   check('Team: removed member clears the old application (to re-apply)', (await commitAs(nusrat, [{ delete: name(`collab_requests/${requestId}`) }])) === 200);
 
+  // ---- Showcase (featured papers / projects) --------------------------------
+  const showId = `demo_qa_${crypto.randomBytes(4).toString('hex')}`;
+  const showItem = { title: 'QA smoke paper', type: 'paper', venue: 'QA Conf', year: 2026, url: 'https://doi.org/10.0000/qa', description: null };
+  check('Showcase: owner adds a paper with a link', (await commitAs(nusrat, [{
+    update: { name: name(`users/${nusrat.uid}/showcase/${showId}`), fields: encodeFields(showItem) },
+    updateTransforms: serverTime('createdAt', 'updatedAt'),
+    currentDocument: { exists: false },
+  }])) === 200);
+  check('Showcase: another researcher can see it', (await get(tahsin, `users/${nusrat.uid}/showcase/${showId}`)).status === 200);
+  check('Showcase: someone else cannot add to it', (await commitAs(tahsin, [{
+    update: { name: name(`users/${nusrat.uid}/showcase/${showId}_x`), fields: encodeFields(showItem) },
+    updateTransforms: serverTime('createdAt', 'updatedAt'),
+  }])) === 403);
+  check('Showcase: a non-http link is rejected', (await commitAs(nusrat, [{
+    update: { name: name(`users/${nusrat.uid}/showcase/${showId}_bad`), fields: encodeFields({ ...showItem, url: 'javascript:alert(1)' }) },
+    updateTransforms: serverTime('createdAt', 'updatedAt'),
+  }])) === 403);
+
   // ---- Clean up -------------------------------------------------------------
   const cleanup = [
     await commitAs(tahsin, [{ delete: name(`notifications/${applyNotifId}`) }]),
     await commitAs(nusrat, [{ delete: name(`notifications/${acceptNotifId}`) }]),
     await commitAs(nusrat, [{ delete: name(`notifications/${removeNotifId}`) }]),
     await commitAs(nusrat, [{ delete: name(`contact_cards/${nusrat.uid}`) }]),
+    await commitAs(nusrat, [{ delete: name(`users/${nusrat.uid}/showcase/${showId}`) }]),
     await commitAs(tahsin, [{ delete: name(`research_works/${collabId}`) }]),
     await commitAs(nusrat, [{ delete: name(`users/${nusrat.uid}/saved_items/${workId}`) }]),
     await commitAs(tahsin, [{ delete: name(`research_works/${workId}`) }]),

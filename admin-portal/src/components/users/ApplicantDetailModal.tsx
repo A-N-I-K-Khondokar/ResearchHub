@@ -19,7 +19,7 @@ import {
   Send,
   Eraser,
   type LucideIcon
-} from 'lucide-react';
+} from '../icons';
 import { getAdminDirectory, type AcademicCorrection } from '../../services/admin.service';
 import { useAuth } from '../../context/AuthContext';
 import { exactTime, relativeTime } from '../../utils/time';

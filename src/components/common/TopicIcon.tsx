@@ -19,7 +19,7 @@ import {
   Shield,
   Users,
   type LucideIcon,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { TOPIC_TAXONOMY } from '@/utils/search';
 import { tagMatchKey } from '@/utils/researchWork';
 import { ICON_STROKE } from '@/constants/icons';

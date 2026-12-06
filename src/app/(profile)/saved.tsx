@@ -5,24 +5,26 @@
  *  - deleted / hidden posts are marked "No longer available" (+ bulk remove)
  *  - search · filters with counts (All / Collaborations / Research / Unavailable)
  *  - sort: recently saved / recently updated
- *  - filled bookmark unsaves, with a 5-second Undo bar
+ *  - filled bookmark unsaves; the toast offers Undo for 5 seconds
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, RefreshControl, Animated } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, RefreshControl } from 'react-native';
+import { useOpenProfile } from '@/hooks/useOpenProfile';
 import { COMPACT_FONT_SCALE } from '@/constants/typography';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AlertTriangle, Bookmark, BookOpen, ChevronDown, Layers, Search, Users, X } from 'lucide-react-native';
+import { AlertTriangle, Bookmark, BookOpen, ChevronDown, Layers, Search, Users, X } from '@/components/icons';
 import { FieldFrame } from '@/components/common/TextField';
 import { ICON_STROKE } from '@/constants/icons';
 import { ScreenHeader } from '../../components/layout/ScreenHeader';
 import { SkeletonList } from '../../components/feedback/Skeleton';
 import { HighlightText } from '@/components/search/SearchRows';
-import { spacing, radius, typography, fontFamilies, shadows } from '../../constants';
+import { spacing, radius, typography, fontFamilies } from '../../constants';
 import { cardShadow } from '@/constants/cards';
 import { useTheme } from '@/hooks/useTheme';
 import { useSavedItems } from '@/hooks/useSavedItems';
+import { useToast } from '@/context/ToastContext';
 import { useCollaborate } from '@/hooks/useCollaborate';
 import { subscribeWorksStatus, toCurrentWork } from '@/services/research.service';
 import { formatRelativeDate } from '@/utils/date';
@@ -33,7 +35,6 @@ import type { SavedItem } from '@/types/network.types';
 
 type Filter = 'all' | 'collaborations' | 'research' | 'unavailable';
 type Sort = 'saved' | 'updated';
-const UNDO_MS = 5000;
 
 const millis = (t: any) => (t?.toMillis ? t.toMillis() : 0);
 
@@ -45,10 +46,11 @@ interface Entry {
 
 export default function SavedItemsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const openProfile = useOpenProfile();
   const { colors } = useTheme();
   const { items, loading, error, retry, remove, restore } = useSavedItems();
   const collaborate = useCollaborate();
+  const toast = useToast();
 
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('saved');
@@ -100,33 +102,14 @@ export default function SavedItemsScreen() {
   // ---------------------------------------------------------------------------
   // Unsave with Undo
   // ---------------------------------------------------------------------------
-  const [undo, setUndo] = useState<{ work: ResearchWork; title: string } | null>(null);
-  const undoAnim = useRef(new Animated.Value(0)).current;
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const hideUndo = () => {
-    Animated.timing(undoAnim, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => setUndo(null));
-  };
-  useEffect(() => () => {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-  }, []);
-
   const unsave = async (e: Entry) => {
-    const ok = await remove(e.saved.workId, { silent: Boolean(e.live) });
-    if (!ok || !e.live) return; // unavailable posts can't be re-saved, so no Undo
-    setUndo({ work: e.live, title: e.live.title });
-    undoAnim.setValue(0);
-    Animated.timing(undoAnim, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(hideUndo, UNDO_MS);
-  };
-
-  const doUndo = async () => {
-    if (!undo) return;
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    const work = undo.work;
-    hideUndo();
-    await restore(work);
+    const live = e.live;
+    const ok = await remove(e.saved.workId, { silent: Boolean(live) });
+    if (!ok || !live) return; // unavailable posts can't be re-saved, so no Undo
+    toast.show(`"${live.title}"`, 'delete', {
+      title: 'Removed from Saved Items',
+      action: { label: 'Undo', onPress: () => restore(live) },
+    });
   };
 
   const removeUnavailable = async () => {
@@ -140,7 +123,9 @@ export default function SavedItemsScreen() {
       icon: 'delete',
     });
     if (!ok) return;
-    await Promise.all(gone.map((e) => remove(e.saved.workId, { silent: true })));
+    const results = await Promise.all(gone.map((e) => remove(e.saved.workId, { silent: true })));
+    const removed = results.filter(Boolean).length;
+    if (removed) toast.show(`${removed} unavailable item${removed === 1 ? '' : 's'} removed`, 'delete', { title: 'Saved Items cleaned up' });
   };
 
   const onRefresh = () => {
@@ -201,7 +186,14 @@ export default function SavedItemsScreen() {
         <View style={styles.body}>
           <HighlightText text={title} terms={terms} style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2} />
           <View style={styles.metaLine}>
-            <Text style={[styles.meta, { color: colors.textSecondary, flexShrink: 1 }]} numberOfLines={1}>{author}</Text>
+            <Text
+              style={[styles.meta, { color: colors.textSecondary, flexShrink: 1 }]}
+              numberOfLines={1}
+              onPress={() => openProfile(live?.authorUid ?? saved.workAuthorUid)}
+              accessibilityRole="link"
+            >
+              {author}
+            </Text>
             <Layers size={11} color={colors.textMuted} />
             <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>{stage}</Text>
           </View>
@@ -293,7 +285,7 @@ export default function SavedItemsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl + (undo ? 64 : 0) }]}
+          contentContainerStyle={[styles.content, { paddingBottom: spacing.xxl }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -382,29 +374,6 @@ export default function SavedItemsScreen() {
         </ScrollView>
       )}
 
-      {/* Undo bar */}
-      {undo ? (
-        <Animated.View
-          style={[
-            styles.undoBar,
-            shadows.elevated,
-            {
-              backgroundColor: colors.textPrimary,
-              bottom: Math.max(insets.bottom, spacing.md),
-              opacity: undoAnim,
-              transform: [{ translateY: undoAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
-            },
-          ]}
-          accessibilityLiveRegion="polite"
-        >
-          <Text style={[styles.undoText, { color: colors.background }]} numberOfLines={1}>
-            Removed "{undo.title}"
-          </Text>
-          <TouchableOpacity onPress={doUndo} hitSlop={10} accessibilityRole="button" accessibilityLabel="Undo remove">
-            <Text style={[styles.undoAction, { color: colors.primaryLight }]}>Undo</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -451,18 +420,4 @@ const styles = StyleSheet.create({
   bookmark: { padding: 4 },
   cleanBtn: { alignSelf: 'center', paddingVertical: spacing.md },
   cleanText: { ...typography.caption, fontFamily: fontFamilies.sansSemiBold, textDecorationLine: 'underline' },
-
-  undoBar: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    height: 48,
-    borderRadius: radius.button,
-  },
-  undoText: { ...typography.bodySmall, flex: 1 },
-  undoAction: { ...typography.label, fontFamily: fontFamilies.sansBold },
 });

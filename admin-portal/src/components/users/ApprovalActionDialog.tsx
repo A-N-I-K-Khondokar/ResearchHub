@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Avatar } from '../common/Avatar';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '../icons';
 import type { UserProfile } from '../../types/user.types';
 
 export type ActionType = 'approve' | 'reject' | 'suspend' | 'reinstate';
